@@ -4,6 +4,7 @@ import { NavLink, Outlet, useOutletContext } from 'react-router';
 import { fileApi } from '../api/endpoints.js';
 import { useI18n } from '../i18n/I18nProvider.jsx';
 import { formatDate, useSubmit } from '../lib/hooks.js';
+import CollapsibleCard from './CollapsibleCard.jsx';
 import { FieldGrid, toFormValues, toPayload } from './forms.jsx';
 import { useToast } from './Toasts.jsx';
 import { sameValues, SaveButton, saveShortcut, useUnsavedChanges } from './unsaved.jsx';
@@ -191,51 +192,48 @@ export function FileCard({ itemPath, record, accept, onChange, help }) {
   };
 
   return (
-    <section className="card mb-4" aria-labelledby={`${inputId}-title`}>
-      <div className="card-header"><h3 className="h4 mb-0" id={`${inputId}-title`}>{t('files.title')}</h3></div>
-      <div className="card-body">
-        {record.fileName ? (
-          <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-            <div>
-              <i className="bi bi-file-earmark-text me-1" aria-hidden="true" />
-              <strong>{record.fileName}</strong>
-              <div className="small text-body-secondary">
-                {formatBytes(record.fileSize)} · {t('files.sentAt')} {formatDate(record.fileUploadedAt, locale)}
-              </div>
-            </div>
-            <div className="d-flex gap-2">
-              <button type="button" className="btn btn-sm btn-outline-primary" onClick={download}>
-                <i className="bi bi-download me-1" aria-hidden="true" />{t('files.download')}
-              </button>
-              <button type="button" className="btn btn-sm btn-outline-danger" onClick={remove}>
-                <i className="bi bi-trash me-1" aria-hidden="true" />{t('files.remove')}
-              </button>
+    <CollapsibleCard id={`${inputId}-file`} storageKey="file-card" title={t('files.title')}>
+      {record.fileName ? (
+        <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+          <div>
+            <i className="bi bi-file-earmark-text me-1" aria-hidden="true" />
+            <strong>{record.fileName}</strong>
+            <div className="small text-body-secondary">
+              {formatBytes(record.fileSize)} · {t('files.sentAt')} {formatDate(record.fileUploadedAt, locale)}
             </div>
           </div>
-        ) : (
-          <p className="text-body-secondary">{t('files.none')}</p>
-        )}
-        {canPreview && preview && (
-          <div className="kt-file-preview mb-3">
-            <img src={preview} alt={record.fileName} />
+          <div className="d-flex gap-2">
+            <button type="button" className="btn btn-sm btn-outline-primary" onClick={download}>
+              <i className="bi bi-download me-1" aria-hidden="true" />{t('files.download')}
+            </button>
+            <button type="button" className="btn btn-sm btn-outline-danger" onClick={remove}>
+              <i className="bi bi-trash me-1" aria-hidden="true" />{t('files.remove')}
+            </button>
           </div>
-        )}
-        <div
-          className={`kt-file-drop ${over ? 'is-over' : ''}`}
-          onDragOver={(e) => { e.preventDefault(); setOver(true); }}
-          onDragLeave={() => setOver(false)}
-          onDrop={(e) => { e.preventDefault(); setOver(false); upload(e.dataTransfer.files?.[0]); }}
-        >
-          <i className="bi bi-cloud-arrow-up fs-3 text-primary d-block" aria-hidden="true" />
-          <label htmlFor={inputId} className="form-label mb-2">
-            {busy ? t('files.sending') : t(record.fileName ? 'files.replace' : 'files.drop')}
-          </label>
-          <input ref={inputRef} id={inputId} type="file" className="form-control form-control-sm mx-auto" style={{ maxWidth: 360 }}
-            accept={accept} disabled={busy} onChange={(e) => upload(e.target.files?.[0])} />
-          <div className="form-text">{help ?? t('files.limit', { types: accept.replaceAll(',', ' ') })}</div>
         </div>
+      ) : (
+        <p className="text-body-secondary">{t('files.none')}</p>
+      )}
+      {canPreview && preview && (
+        <div className="kt-file-preview mb-3">
+          <img src={preview} alt={record.fileName} />
+        </div>
+      )}
+      <div
+        className={`kt-file-drop ${over ? 'is-over' : ''}`}
+        onDragOver={(e) => { e.preventDefault(); setOver(true); }}
+        onDragLeave={() => setOver(false)}
+        onDrop={(e) => { e.preventDefault(); setOver(false); upload(e.dataTransfer.files?.[0]); }}
+      >
+        <i className="bi bi-cloud-arrow-up fs-3 text-primary d-block" aria-hidden="true" />
+        <label htmlFor={inputId} className="form-label mb-2">
+          {busy ? t('files.sending') : t(record.fileName ? 'files.replace' : 'files.drop')}
+        </label>
+        <input ref={inputRef} id={inputId} type="file" className="form-control form-control-sm mx-auto" style={{ maxWidth: 360 }}
+          accept={accept} disabled={busy} onChange={(e) => upload(e.target.files?.[0])} />
+        <div className="form-text">{help ?? t('files.limit', { types: accept.replaceAll(',', ' ') })}</div>
       </div>
-    </section>
+    </CollapsibleCard>
   );
 }
 

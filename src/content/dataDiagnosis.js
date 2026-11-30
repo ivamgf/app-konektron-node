@@ -225,7 +225,7 @@ const ptBR = {
       sources:
         'Uma linha por fonte. Criticidade: Alta (parada afeta operação ou obrigação legal), Média (afeta análises e decisões), Baixa (uso pontual).',
       flows:
-        'Cada fluxo da origem ao consumo. No diagrama, as linhas tracejadas marcam cargas manuais, normalmente o primeiro ponto de atenção do diagnóstico.',
+        'Cada fluxo da origem ao consumo. Cargas manuais costumam ser o primeiro ponto de atenção do diagnóstico.',
       quality: 'Nota de 1 (crítico) a 5 (excelente) por dimensão e fonte, com a evidência que sustenta a nota.',
       governance: 'Marque o que já existe e descreva a situação atual de cada item.',
       personalData: 'Dados pessoais e sensíveis',
@@ -342,13 +342,6 @@ const ptBR = {
       auditTrail: 'Registro de logs e trilha de auditoria',
       backup: 'Rotina de backup e teste de restauração',
       retention: 'Política de retenção e descarte',
-    },
-    diagram: {
-      title: 'Fluxos de dados: da origem ao destino',
-      automated: 'Fluxo automatizado',
-      manual: 'Fluxo manual (ponto de atenção)',
-      empty: 'Cadastre fluxos com origem e destino para ver o diagrama.',
-      summary: '{count} fluxo(s), {manual} manual(is)',
     },
     flowImport: {
       button: 'Importar CSV',
@@ -918,7 +911,7 @@ const en = {
       indicators: 'Indicators computed from the report sections.',
       sources:
         'One row per source. Criticality: High (an outage affects operations or a legal obligation), Medium (affects analyses and decisions), Low (occasional use).',
-      flows: 'Each flow from origin to consumption. In the diagram, dashed lines mark manual loads, usually the first point of attention.',
+      flows: 'Each flow from origin to consumption. Manual loads are usually the first point of attention.',
       quality: 'Score from 1 (critical) to 5 (excellent) per dimension and source, with the evidence behind it.',
       governance: 'Check what already exists and describe the current situation of each item.',
       personalData: 'Personal and sensitive data',
@@ -1035,13 +1028,6 @@ const en = {
       auditTrail: 'Logging and audit trail',
       backup: 'Backup routine and restore testing',
       retention: 'Retention and disposal policy',
-    },
-    diagram: {
-      title: 'Data flows: from origin to destination',
-      automated: 'Automated flow',
-      manual: 'Manual flow (point of attention)',
-      empty: 'Add flows with origin and destination to see the diagram.',
-      summary: '{count} flow(s), {manual} manual',
     },
     flowImport: {
       button: 'Import CSV',
@@ -1610,7 +1596,7 @@ const es = {
       indicators: 'Indicadores calculados a partir de las secciones del informe.',
       sources:
         'Una fila por fuente. Criticidad: Alta (una caída afecta la operación o una obligación legal), Media (afecta análisis y decisiones), Baja (uso puntual).',
-      flows: 'Cada flujo del origen al consumo. En el diagrama, las líneas discontinuas marcan cargas manuales, normalmente el primer punto de atención.',
+      flows: 'Cada flujo del origen al consumo. Las cargas manuales suelen ser el primer punto de atención.',
       quality: 'Nota de 1 (crítico) a 5 (excelente) por dimensión y fuente, con la evidencia que la sustenta.',
       governance: 'Marque lo que ya existe y describa la situación actual de cada ítem.',
       personalData: 'Datos personales y sensibles',
@@ -1727,13 +1713,6 @@ const es = {
       auditTrail: 'Registro de logs y pista de auditoría',
       backup: 'Rutina de copias de seguridad y prueba de restauración',
       retention: 'Política de retención y eliminación',
-    },
-    diagram: {
-      title: 'Flujos de datos: del origen al destino',
-      automated: 'Flujo automatizado',
-      manual: 'Flujo manual (punto de atención)',
-      empty: 'Registre flujos con origen y destino para ver el diagrama.',
-      summary: '{count} flujo(s), {manual} manual(es)',
     },
     flowImport: {
       button: 'Importar CSV',

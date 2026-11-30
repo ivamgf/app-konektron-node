@@ -33,6 +33,8 @@ export default {
     pageOf: 'Page {page} of {pages}',
     optional: 'optional',
     details: 'Details',
+    expand: 'Expand',
+    collapse: 'Collapse',
     status: 'Status',
     createdAt: 'Created',
     updatedAt: 'Updated',

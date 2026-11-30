@@ -1,25 +1,21 @@
 // ---------------------------------------------------------------- Diagnóstico de dados
 .kt-dd-section,
 .kt-dd-toc,
-.kt-flow,
 .kt-radar {
   --dd-blue: #{$brand-color-primary-blue};
   --dd-accent: #c25e00; // laranja escurecido: 4,5:1 sobre o branco
   --dd-line: #6c7a83;
   --dd-grid: #{$card-line};
-  --dd-node-bg: #{$white};
   --dd-text: #{$body-color};
 }
 [data-bs-theme='dark'] {
   .kt-dd-section,
   .kt-dd-toc,
-  .kt-flow,
   .kt-radar {
     --dd-blue: #4cc3ea;
     --dd-accent: #ffa047;
     --dd-line: #a9b7c0;
     --dd-grid: #3d4a52;
-    --dd-node-bg: #1f2a30;
     --dd-text: #e6edf1;
   }
 }
@@ -121,49 +117,17 @@
 .kt-radar-dot {
   fill: var(--dd-blue);
 }
-.kt-radar-key,
-.kt-flow-key {
+.kt-radar-key {
   display: inline-block;
   width: 1.75rem;
   height: 0;
   margin-right: 0.4rem;
   vertical-align: middle;
   border-top: 3px solid var(--dd-blue, #{$brand-color-primary-blue});
-  &.is-target,
-  &.is-manual {
+  &.is-target {
     border-top: 3px dashed var(--dd-accent, #c25e00);
   }
 }
-.kt-flow-key {
-  border-top-color: var(--dd-line, #6c7a83);
-}
-
-// diagrama dos fluxos
-.kt-flow svg {
-  display: block;
-  height: auto;
-}
-.kt-flow-node {
-  fill: var(--dd-node-bg);
-  stroke: var(--dd-line);
-  stroke-width: 1.5;
-}
-.kt-flow-label {
-  fill: var(--dd-text);
-  font-size: 13px;
-}
-.kt-flow-edge {
-  stroke: var(--dd-line);
-  stroke-width: 2;
-  &.is-manual {
-    stroke: var(--dd-accent);
-    stroke-dasharray: 7 5;
-  }
-}
-.kt-flow-arrow {
-  fill: var(--dd-line);
-}
-
 // roteiro de fases
 .kt-roadmap > li {
   position: relative;

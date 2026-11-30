@@ -6,6 +6,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { dataDiagnosisApi } from '../../api/endpoints.js';
 import { AiContextProvider, useAiContext } from '../../components/AiAssist.jsx';
 import ExportButtons from '../../components/ExportButtons.jsx';
+import CollapsibleCard from '../../components/CollapsibleCard.jsx';
 import FlowsCsvImport from '../../components/FlowsCsvImport.jsx';
 import { FieldGrid } from '../../components/forms.jsx';
 import { useCrumbLabel } from '../../components/Layout.jsx';
@@ -206,18 +207,13 @@ export function DdList({ kind }) {
 }
 
 // ---------------------------------------------------------------- peças do editor
+// Seção do documento em acordeão: abre e fecha pelo cabeçalho, sem perder o conteúdo nem sair da exportação
 function Section({ id, title, help, children, actions }) {
   return (
-    <section className="card mb-4 kt-dd-section" id={id} aria-labelledby={`${id}-h`}>
-      <div className="card-header d-flex flex-wrap align-items-center gap-2">
-        <h3 className="h4 mb-0 me-auto" id={`${id}-h`}>{title}</h3>
-        {actions}
-      </div>
-      <div className="card-body">
-        {help && <p className="small text-body-secondary" data-export="skip">{help}</p>}
-        {children}
-      </div>
-    </section>
+    <CollapsibleCard id={id} title={title} actions={actions} className="mb-4 kt-dd-section">
+      {help && <p className="small text-body-secondary" data-export="skip">{help}</p>}
+      {children}
+    </CollapsibleCard>
   );
 }
 
@@ -571,7 +567,6 @@ function ReportBody({ c, set, d, locale }) {
 
       <Section id="rep-flows" title={s.flows} help={h.flows}
         actions={<FlowsCsvImport d={d} rows={c.flows ?? []} onImport={(v) => set('flows', v)} />}>
-        <FlowDiagram flows={c.flows ?? []} sources={c.sources ?? []} d={d} />
         <Table d={d} caption={s.flows} rows={c.flows} onChange={(v) => set('flows', v)} columns={[
           { name: 'code', label: f.code, maxLength: 20, minWidth: '5rem' },
           { name: 'origin', label: f.origin, maxLength: 200, minWidth: '8rem' },
@@ -660,63 +655,6 @@ function ReportBody({ c, set, d, locale }) {
         ]} />
       </Section>
     </>
-  );
-}
-
-// Diagrama dos fluxos: origens à esquerda, destinos à direita; tracejado laranja = carga manual
-function FlowDiagram({ flows, sources, d }) {
-  const id = useId();
-  const valid = flows.filter((f) => (f.origin ?? '').trim() && (f.destination ?? '').trim());
-  if (!valid.length) return <p className="small text-body-secondary">{d.report.diagram.empty}</p>;
-  const nameOf = (code) => {
-    const src = sources.find((x) => x.code && x.code === code.trim());
-    const label = src?.name ? `${code} · ${src.name}` : code;
-    return label.length > 30 ? `${label.slice(0, 29)}…` : label;
-  };
-  const left = [...new Set(valid.map((f) => f.origin.trim()))];
-  const right = [...new Set(valid.map((f) => f.destination.trim()))];
-  const ROW = 46;
-  const H = Math.max(left.length, right.length) * ROW + 20;
-  const W = 640;
-  const BOX_W = 200;
-  const yOf = (list, key) => 10 + (list.indexOf(key) + 0.5) * ROW + (H - 20 - list.length * ROW) / 2;
-  const manual = valid.filter((f) => f.method === 'manual').length;
-  const summary = d.report.diagram.summary.replace('{count}', valid.length).replace('{manual}', manual);
-  const node = (x, y, label, key) => (
-    <g key={key}>
-      <rect x={x} y={y - 16} width={BOX_W} height={32} rx="6" className="kt-flow-node" />
-      <text x={x + BOX_W / 2} y={y + 4} textAnchor="middle" className="kt-flow-label">{label}</text>
-    </g>
-  );
-  return (
-    <figure className="kt-flow mb-3" data-export="skip">
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-labelledby={`${id}-t ${id}-d`} className="w-100" style={{ maxHeight: 480 }}>
-        <title id={`${id}-t`}>{d.report.diagram.title}</title>
-        <desc id={`${id}-d`}>{summary}</desc>
-        <defs>
-          <marker id={`${id}-a`} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-            <path d="M0,0 L10,5 L0,10 z" className="kt-flow-arrow" />
-          </marker>
-        </defs>
-        {valid.map((f, i) => {
-          const y1 = yOf(left, f.origin.trim());
-          const y2 = yOf(right, f.destination.trim());
-          const x1 = BOX_W;
-          const x2 = W - BOX_W - 4;
-          return (
-            <path key={i} d={`M${x1},${y1} C${x1 + 110},${y1} ${x2 - 110},${y2} ${x2},${y2}`} fill="none"
-              className={f.method === 'manual' ? 'kt-flow-edge is-manual' : 'kt-flow-edge'} markerEnd={`url(#${id}-a)`} />
-          );
-        })}
-        {left.map((k) => node(0, yOf(left, k), nameOf(k), `l-${k}`))}
-        {right.map((k) => node(W - BOX_W, yOf(right, k), nameOf(k), `r-${k}`))}
-      </svg>
-      <figcaption className="small d-flex flex-wrap gap-3">
-        <span><span className="kt-flow-key" aria-hidden="true" />{d.report.diagram.automated}</span>
-        <span><span className="kt-flow-key is-manual" aria-hidden="true" />{d.report.diagram.manual}</span>
-        <span className="text-body-secondary">{summary}</span>
-      </figcaption>
-    </figure>
   );
 }
 

@@ -1060,6 +1060,49 @@ $home-orange-text-bg: #b35500; // laranja com texto branco por cima (4,6:1, WCAG
   }
 }
 
+// Painel que abre e fecha (CollapsibleCard): o corpo fechado só fica escondido, e a impressão mostra tudo
+.kt-collapsible {
+  .kt-collapsible-toggle {
+    color: inherit;
+    padding: 0.15rem 0.35rem;
+    line-height: 1;
+    text-decoration: none;
+    .bi {
+      display: inline-block;
+      transition: transform 0.2s ease;
+    }
+  }
+  .kt-collapsible-title {
+    cursor: pointer;
+    user-select: none;
+  }
+  &.is-closed {
+    > .card-header {
+      border-bottom: 0;
+      border-radius: var(--bs-card-inner-border-radius);
+    }
+    > .kt-collapsible-body {
+      display: none;
+    }
+    .kt-collapsible-toggle .bi {
+      transform: rotate(-90deg);
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kt-collapsible .kt-collapsible-toggle .bi {
+    transition: none;
+  }
+}
+@media print {
+  .kt-collapsible.is-closed > .kt-collapsible-body {
+    display: block;
+  }
+  .kt-collapsible-toggle {
+    display: none !important;
+  }
+}
+
 .kt-stat {
   border-left: 4px solid $brand-color-primary-blue;
   .kt-stat-value {
