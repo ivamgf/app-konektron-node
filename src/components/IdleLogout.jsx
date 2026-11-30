@@ -1,6 +1,6 @@
-// Encerra a sessão após 7 minutos sem interação (clique, tecla, toque, roda ou movimento do mouse em
-// qualquer aba do app). Aos 6 minutos mostra um aviso com a contagem regressiva; qualquer interação antes
-// dos 7 minutos zera o contador e fecha o aviso. Montado pelo Layout só com o usuário logado.
+// Encerra a sessão após 24 horas sem interação (clique, tecla, toque, roda ou movimento do mouse em
+// qualquer aba do app). 5 minutos antes mostra um aviso com a contagem regressiva; qualquer interação antes
+// do fim zera o contador e fecha o aviso. Montado pelo Layout só com o usuário logado.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAuth } from '../auth/AuthProvider.jsx';
 import { ACTIVITY_KEY, IDLE_LIMIT_MS, IDLE_WARNING_MS, idleFor, lastActivity, markActivity } from '../auth/idle.js';
@@ -12,7 +12,7 @@ import { leaveWithoutAsking } from './unsaved.jsx';
 // sem "scroll": o próprio layout pode rolar a página; a rolagem do usuário vem de roda, tecla, toque ou ponteiro
 const ACTIVITY_EVENTS = ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart'];
 const CHECK_EVERY_MS = 1000;
-const MINUTES = IDLE_LIMIT_MS / 60000;
+const HOURS = IDLE_LIMIT_MS / 3_600_000;
 
 const clock = (ms) => {
   const s = Math.max(0, Math.ceil(ms / 1000));
@@ -32,7 +32,7 @@ export default function IdleLogout() {
     setRemaining(null);
     leaveWithoutAsking(); // o login substitui a página mesmo com alterações não salvas
     await logout({ idle: true });
-    toast.error(t('auth.idle.signedOut', { minutes: MINUTES }));
+    toast.error(t('auth.idle.signedOut', { hours: HOURS }));
   }, [logout, toast, t]);
 
   const check = useCallback(() => {
@@ -79,7 +79,7 @@ export default function IdleLogout() {
     >
       <p className="mb-2">
         <i className="bi bi-hourglass-split me-2 text-warning" aria-hidden="true" />
-        {t('auth.idle.text', { minutes: MINUTES, time: clock(remaining) })}
+        {t('auth.idle.text', { hours: HOURS, time: clock(remaining) })}
       </p>
       <p className="small text-body-secondary mb-0">{t('auth.idle.unsaved')}</p>
     </Modal>

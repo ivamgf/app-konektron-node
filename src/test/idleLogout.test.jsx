@@ -10,22 +10,23 @@ import { routes } from '../router.jsx';
 
 const json = (status, body) => Promise.resolve({ ok: status < 400, status, json: () => Promise.resolve(body) });
 const MIN = 60 * 1000;
+const HOUR = 60 * MIN;
 
 describe('registro de atividade', () => {
   beforeEach(() => localStorage.clear());
 
-  it('aviso aos 6 minutos, fim aos 7', () => {
-    expect(IDLE_WARNING_MS).toBe(6 * MIN);
-    expect(IDLE_LIMIT_MS).toBe(7 * MIN);
+  it('fim em 24 horas, aviso 5 minutos antes', () => {
+    expect(IDLE_LIMIT_MS).toBe(24 * HOUR);
+    expect(IDLE_WARNING_MS).toBe(24 * HOUR - 5 * MIN);
   });
 
   it('conta o tempo desde a última interação, inclusive de outra aba', () => {
     markActivity(1_000);
     expect(idleFor(1_000 + 5 * MIN)).toBe(5 * MIN);
-    expect(idleExpired(1_000 + 7 * MIN - 1)).toBe(false);
-    expect(idleExpired(1_000 + 7 * MIN)).toBe(true);
-    localStorage.setItem(ACTIVITY_KEY, String(1_000 + 6 * MIN)); // outra aba mexeu depois
-    expect(idleExpired(1_000 + 7 * MIN)).toBe(false);
+    expect(idleExpired(1_000 + 24 * HOUR - 1)).toBe(false);
+    expect(idleExpired(1_000 + 24 * HOUR)).toBe(true);
+    localStorage.setItem(ACTIVITY_KEY, String(1_000 + HOUR)); // outra aba mexeu depois
+    expect(idleExpired(1_000 + 24 * HOUR)).toBe(false);
   });
 });
 
@@ -71,46 +72,51 @@ describe('sessão encerrada por inatividade', () => {
     return router;
   };
   const advance = (ms) => act(() => vi.advanceTimersByTimeAsync(ms));
+  // pula horas de uma vez (o relógio do app é o Date.now) e deixa o timer de 1 s rodar
+  const jump = async (ms) => {
+    vi.setSystemTime(Date.now() + ms);
+    await advance(1000);
+  };
   const warning = () => screen.queryByRole('dialog', { name: 'Sua sessão vai expirar' });
 
-  it('avisa aos 6 minutos, encerra aos 7 e volta ao login com a página atual', async () => {
+  it('avisa 5 minutos antes, encerra em 24 horas e volta ao login com a página atual', async () => {
     const router = renderAt('/profile');
     await screen.findByText('ana@ex.com', { selector: '.kt-header-user span' });
-    await advance(6 * MIN - 2000);
+    await jump(IDLE_WARNING_MS - 3000);
     expect(warning()).toBeNull();
     await advance(3000);
     expect(warning()).toBeTruthy();
-    expect(warning().textContent).toMatch(/desconectado em 0:5\d/);
-    await advance(MIN);
+    expect(warning().textContent).toMatch(/desconectado em 4:5\d/);
+    await advance(5 * MIN);
     expect(warning()).toBeNull();
     expect(calls).toContain('/auth/logout');
     expect(session.refreshToken).toBeNull();
     expect(router.state.location.pathname).toBe('/signin');
     expect(router.state.location.search).toBe(`?next=${encodeURIComponent('/profile')}`);
-    expect(await screen.findByText(/encerrada após 7 minutos sem uso/)).toBeTruthy();
+    expect(await screen.findByText(/encerrada após 24 horas sem uso/)).toBeTruthy();
   });
 
-  it('interação antes dos 7 minutos fecha o aviso e zera o contador', async () => {
+  it('interação antes do fim fecha o aviso e zera o contador', async () => {
     renderAt('/profile');
     await screen.findByText('ana@ex.com', { selector: '.kt-header-user span' });
-    await advance(6 * MIN + 1000);
+    await jump(IDLE_WARNING_MS);
     expect(warning()).toBeTruthy();
     fireEvent.keyDown(window, { key: 'a' });
     expect(warning()).toBeNull();
-    // o prazo recomeça: 6 minutos depois da tecla, nada foi encerrado
-    await advance(6 * MIN - 2000);
+    // o prazo recomeça: quase 24 horas depois da tecla, nada foi encerrado
+    await jump(IDLE_WARNING_MS - 3000);
     expect(warning()).toBeNull();
     expect(calls).not.toContain('/auth/logout');
     // e o botão do aviso também mantém a sessão
     await advance(3000);
     fireEvent.click(screen.getByRole('button', { name: 'Continuar conectado' }));
     expect(warning()).toBeNull();
-    await advance(5 * MIN);
+    await jump(5 * MIN);
     expect(calls).not.toContain('/auth/logout');
   });
 
   it('não restaura a sessão de quem voltou depois do prazo', async () => {
-    localStorage.setItem(ACTIVITY_KEY, String(Date.now() - 8 * MIN));
+    localStorage.setItem(ACTIVITY_KEY, String(Date.now() - 25 * HOUR));
     const router = renderAt('/profile');
     await vi.waitFor(() => expect(router.state.location.pathname).toBe('/signin'));
     expect(calls).toContain('/auth/logout');

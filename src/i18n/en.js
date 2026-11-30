@@ -132,10 +132,10 @@ export default {
     signedOut: 'You have signed out.',
     idle: {
       title: 'Your session is about to expire',
-      text: 'For security, the session ends after {minutes} minutes of inactivity. You will be signed out in {time}.',
+      text: 'For security, the session ends after {hours} hours of inactivity. You will be signed out in {time}.',
       unsaved: 'Unsaved changes will be lost.',
       stay: 'Stay signed in',
-      signedOut: 'Your session ended after {minutes} minutes of inactivity. Sign in again to continue.',
+      signedOut: 'Your session ended after {hours} hours of inactivity. Sign in again to continue.',
     },
   },
   home: {
