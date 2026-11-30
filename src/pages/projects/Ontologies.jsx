@@ -2,6 +2,7 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { ontologiesApi, resourceApi } from '../../api/endpoints.js';
+import CollapsibleCard from '../../components/CollapsibleCard.jsx';
 import { useCrumbLabel } from '../../components/Layout.jsx';
 import ResourceManager from '../../components/ResourceManager.jsx';
 import { EditForm, FileCard, SectionLayout, StatCards, withoutFile } from '../../components/sections.jsx';
@@ -81,49 +82,46 @@ function AnalysisCard({ analysis, record, onApply }) {
   const a = analysis;
   const differs = a.suggested && COUNT_ROWS.some(([, f]) => a.suggested[f] !== record[f]);
   return (
-    <section className="card mb-4" aria-labelledby="on-analysis">
-      <div className="card-header"><h3 className="h4 mb-0" id="on-analysis">{t('on.analysis')}</h3></div>
-      <div className="card-body">
-        <p className="small text-body-secondary">{t('on.analysisIntro')}</p>
-        <dl className="row small mb-2">
-          <dt className="col-sm-4">{t('on.format')}</dt>
-          <dd className="col-sm-8">{t(`enums.ontologyFormat.${a.format}`)}</dd>
-          {a.iri && (<><dt className="col-sm-4">{t('on.iri')}</dt><dd className="col-sm-8 text-break">{a.iri}</dd></>)}
-          {a.version && (<><dt className="col-sm-4">{t('on.version')}</dt><dd className="col-sm-8">{a.version}</dd></>)}
-          <dt className="col-sm-4">{t('on.detectedVocabularies')}</dt>
-          <dd className="col-sm-8">
-            {a.vocabularies.length ? a.vocabularies.map((v) => <span key={v} className="badge text-bg-light border me-1">{t(`enums.vocabulary.${v}`)}</span>) : '—'}
-          </dd>
-        </dl>
-        {a.counts ? (
-          <>
-            <table className="table table-sm mb-2">
-              <thead>
-                <tr><th scope="col">{t('on.metrics')}</th><th scope="col" className="text-end">{t('on.detected')}</th><th scope="col" className="text-end">{t('on.current')}</th></tr>
-              </thead>
-              <tbody>
-                {COUNT_ROWS.map(([key, field]) => (
-                  <tr key={key}>
-                    <td>{t(`on.${field}`)}</td>
-                    <td className="text-end fw-semibold">{a.counts[key].toLocaleString()}</td>
-                    <td className={`text-end ${record[field] !== a.counts[key] ? 'text-warning-emphasis' : ''}`}>{record[field]?.toLocaleString() ?? '—'}</td>
-                  </tr>
-                ))}
-                <tr><td>{t('on.annotationProperties')}</td><td className="text-end">{a.counts.annotationProperties}</td><td /></tr>
-                <tr><td>{t('on.subClassOf')}</td><td className="text-end">{a.counts.subClassOf}</td><td /></tr>
-              </tbody>
-            </table>
-            {differs && (
-              <button type="button" className="btn btn-sm btn-outline-primary" onClick={onApply}>
-                <i className="bi bi-arrow-repeat me-1" aria-hidden="true" />{t('on.applyCounts')}
-              </button>
-            )}
-          </>
-        ) : (
-          <p className="small mb-0">{t('on.noCounts')}</p>
-        )}
-      </div>
-    </section>
+    <CollapsibleCard id="on-analysis" title={t('on.analysis')} className="mb-4">
+      <p className="small text-body-secondary">{t('on.analysisIntro')}</p>
+      <dl className="row small mb-2">
+        <dt className="col-sm-4">{t('on.format')}</dt>
+        <dd className="col-sm-8">{t(`enums.ontologyFormat.${a.format}`)}</dd>
+        {a.iri && (<><dt className="col-sm-4">{t('on.iri')}</dt><dd className="col-sm-8 text-break">{a.iri}</dd></>)}
+        {a.version && (<><dt className="col-sm-4">{t('on.version')}</dt><dd className="col-sm-8">{a.version}</dd></>)}
+        <dt className="col-sm-4">{t('on.detectedVocabularies')}</dt>
+        <dd className="col-sm-8">
+          {a.vocabularies.length ? a.vocabularies.map((v) => <span key={v} className="badge text-bg-light border me-1">{t(`enums.vocabulary.${v}`)}</span>) : '—'}
+        </dd>
+      </dl>
+      {a.counts ? (
+        <>
+          <table className="table table-sm mb-2">
+            <thead>
+              <tr><th scope="col">{t('on.metrics')}</th><th scope="col" className="text-end">{t('on.detected')}</th><th scope="col" className="text-end">{t('on.current')}</th></tr>
+            </thead>
+            <tbody>
+              {COUNT_ROWS.map(([key, field]) => (
+                <tr key={key}>
+                  <td>{t(`on.${field}`)}</td>
+                  <td className="text-end fw-semibold">{a.counts[key].toLocaleString()}</td>
+                  <td className={`text-end ${record[field] !== a.counts[key] ? 'text-warning-emphasis' : ''}`}>{record[field]?.toLocaleString() ?? '—'}</td>
+                </tr>
+              ))}
+              <tr><td>{t('on.annotationProperties')}</td><td className="text-end">{a.counts.annotationProperties}</td><td /></tr>
+              <tr><td>{t('on.subClassOf')}</td><td className="text-end">{a.counts.subClassOf}</td><td /></tr>
+            </tbody>
+          </table>
+          {differs && (
+            <button type="button" className="btn btn-sm btn-outline-primary" onClick={onApply}>
+              <i className="bi bi-arrow-repeat me-1" aria-hidden="true" />{t('on.applyCounts')}
+            </button>
+          )}
+        </>
+      ) : (
+        <p className="small mb-0">{t('on.noCounts')}</p>
+      )}
+    </CollapsibleCard>
   );
 }
 
@@ -170,12 +168,9 @@ function Detail() {
       </div>
       <div className="row g-4">
         <div className="col-lg-7">
-          <section className="card" aria-labelledby="on-details">
-            <div className="card-header"><h3 className="h4 mb-0" id="on-details">{t('on.details')}</h3></div>
-            <div className="card-body">
-              <EditForm key={formKey} fields={ontologyFields(t)} initial={o} onSave={(body) => api.update(o.id, body)} onSaved={item.setData} />
-            </div>
-          </section>
+          <CollapsibleCard id="on-details" title={t('on.details')} className="">
+            <EditForm key={formKey} fields={ontologyFields(t)} initial={o} onSave={(body) => api.update(o.id, body)} onSaved={item.setData} />
+          </CollapsibleCard>
         </div>
         <div className="col-lg-5">
           <FileCard

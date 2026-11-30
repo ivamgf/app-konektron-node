@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { resourceApi, scrumApi } from '../../api/endpoints.js';
 import { BurndownChart, VelocityChart } from '../../components/charts.jsx';
+import CollapsibleCard from '../../components/CollapsibleCard.jsx';
 import { FieldGrid, toFormValues, toPayload } from '../../components/forms.jsx';
 import { useCrumbLabel } from '../../components/Layout.jsx';
 import ResourceManager from '../../components/ResourceManager.jsx';
@@ -176,15 +177,12 @@ function ProjectPage() {
       </ul>
       <h3 className="h3">{t('scrum.team')}</h3>
       <ResourceManager path={`${base(project)}/members`} {...memberConfig(t)} onChange={members.reload} />
-      <section className="card mt-4" aria-labelledby="sc-settings">
-        <div className="card-header"><h3 className="h4 mb-0" id="sc-settings">{t('scrum.settings')}</h3></div>
-        <div className="card-body">
-          {settings.loading && !settings.data ? <Loading small /> : settings.data && (
-            <EditForm fields={SETTINGS_FIELDS} initial={settings.data}
-              onSave={(body) => scrumApi.updateSettings(project.id, body)} onSaved={settings.setData} />
-          )}
-        </div>
-      </section>
+      <CollapsibleCard id="sc-settings" title={t('scrum.settings')} className="mt-4">
+        {settings.loading && !settings.data ? <Loading small /> : settings.data && (
+          <EditForm fields={SETTINGS_FIELDS} initial={settings.data}
+            onSave={(body) => scrumApi.updateSettings(project.id, body)} onSaved={settings.setData} />
+        )}
+      </CollapsibleCard>
     </>
   );
 }

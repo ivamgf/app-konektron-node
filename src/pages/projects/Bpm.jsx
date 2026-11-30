@@ -2,6 +2,7 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { bpmApi, resourceApi } from '../../api/endpoints.js';
+import CollapsibleCard from '../../components/CollapsibleCard.jsx';
 import { useCrumbLabel } from '../../components/Layout.jsx';
 import ResourceManager from '../../components/ResourceManager.jsx';
 import { EditForm, FileCard, SectionLayout, StatCards, withoutFile } from '../../components/sections.jsx';
@@ -126,22 +127,16 @@ function ProcessDetail() {
         )}
       </p>
 
-      <section className="card mb-4" aria-labelledby="bpm-sipoc">
-        <div className="card-header"><h4 className="h4 mb-0" id="bpm-sipoc">{t('bpm.sipoc')} · {t('bpm.diagnosis')}</h4></div>
-        <div className="card-body">
-          <p className="small text-body-secondary">{t('bpm.sipocHelp')}</p>
-          <EditForm fields={processDetailFields()} initial={p} onSave={save} onSaved={item.setData} />
-        </div>
-      </section>
+      <CollapsibleCard id="bpm-sipoc" title={<>{t('bpm.sipoc')} · {t('bpm.diagnosis')}</>} as="h4" className="mb-4">
+        <p className="small text-body-secondary">{t('bpm.sipocHelp')}</p>
+        <EditForm fields={processDetailFields()} initial={p} onSave={save} onSaved={item.setData} />
+      </CollapsibleCard>
 
       <div className="row g-4">
         <div className="col-lg-7">
-          <section className="card" aria-labelledby="bpm-general">
-            <div className="card-header"><h4 className="h4 mb-0" id="bpm-general">{t('bpm.process')}</h4></div>
-            <div className="card-body">
-              <EditForm fields={general} initial={p} onSave={save} onSaved={item.setData} />
-            </div>
-          </section>
+          <CollapsibleCard id="bpm-general" title={t('bpm.process')} as="h4" className="">
+            <EditForm fields={general} initial={p} onSave={save} onSaved={item.setData} />
+          </CollapsibleCard>
         </div>
         <div className="col-lg-5">
           <h4 className="h4">{t('bpm.subprocesses')}</h4>
@@ -201,42 +196,39 @@ function MetricsCard({ metrics }) {
   if (!metrics.isBpmn) return <p className="small text-body-secondary">{t('bpm.notBpmn')}</p>;
   const counts = Object.entries(metrics.counts).filter(([, n]) => n > 0);
   return (
-    <section className="card mb-4" aria-labelledby="bpm-metrics">
-      <div className="card-header"><h3 className="h4 mb-0" id="bpm-metrics">{t('bpm.metrics')}</h3></div>
-      <div className="card-body">
-        <table className="table table-sm mb-3">
-          <tbody>
-            {counts.map(([key, n]) => (
-              <tr key={key}>
-                <td>
-                  {t(`bpm.metricLabels.${key}`)}
-                  {metrics.byType?.[key] && (
-                    <div className="small text-body-secondary">
-                      {Object.entries(metrics.byType[key]).map(([type, c]) => `${type}: ${c}`).join(' · ')}
-                    </div>
-                  )}
-                </td>
-                <td className="text-end fw-semibold">{n}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        <dl className="row small mb-0">
-          <NameList title={t('bpm.processesInFile')} names={metrics.processes} />
-          <NameList title={t('bpm.participantsInFile')} names={metrics.participants} />
-          <NameList title={t('bpm.lanesInFile')} names={metrics.lanes} />
-        </dl>
-        {metrics.taskNames?.length > 0 && (
-          <>
-            <h4 className="h5 mt-2">{t('bpm.tasksInFile')}</h4>
-            <ol className="small mb-0" style={{ maxHeight: '14rem', overflowY: 'auto' }}>
-              {metrics.taskNames.map((n) => <li key={n}>{n}</li>)}
-            </ol>
-          </>
-        )}
-        {!metrics.hasLayout && <p className="small text-warning-emphasis mt-2 mb-0">{t('bpm.noLayout')}</p>}
-      </div>
-    </section>
+    <CollapsibleCard id="bpm-metrics" title={t('bpm.metrics')} className="mb-4">
+      <table className="table table-sm mb-3">
+        <tbody>
+          {counts.map(([key, n]) => (
+            <tr key={key}>
+              <td>
+                {t(`bpm.metricLabels.${key}`)}
+                {metrics.byType?.[key] && (
+                  <div className="small text-body-secondary">
+                    {Object.entries(metrics.byType[key]).map(([type, c]) => `${type}: ${c}`).join(' · ')}
+                  </div>
+                )}
+              </td>
+              <td className="text-end fw-semibold">{n}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <dl className="row small mb-0">
+        <NameList title={t('bpm.processesInFile')} names={metrics.processes} />
+        <NameList title={t('bpm.participantsInFile')} names={metrics.participants} />
+        <NameList title={t('bpm.lanesInFile')} names={metrics.lanes} />
+      </dl>
+      {metrics.taskNames?.length > 0 && (
+        <>
+          <h4 className="h5 mt-2">{t('bpm.tasksInFile')}</h4>
+          <ol className="small mb-0" style={{ maxHeight: '14rem', overflowY: 'auto' }}>
+            {metrics.taskNames.map((n) => <li key={n}>{n}</li>)}
+          </ol>
+        </>
+      )}
+      {!metrics.hasLayout && <p className="small text-warning-emphasis mt-2 mb-0">{t('bpm.noLayout')}</p>}
+    </CollapsibleCard>
   );
 }
 
@@ -276,13 +268,10 @@ function DiagramDetail() {
           {d.metrics && <MetricsCard metrics={d.metrics} />}
         </div>
         <div className="col-lg-7 order-lg-1">
-          <section className="card" aria-labelledby="bpm-diagram">
-            <div className="card-header"><h4 className="h4 mb-0" id="bpm-diagram">{t('bpm.diagram')}</h4></div>
-            <div className="card-body">
-              <EditForm key={formKey} fields={bpmDiagramConfig(t, processes.data).fields} initial={d}
-                onSave={(body) => api.update(d.id, body)} onSaved={item.setData} />
-            </div>
-          </section>
+          <CollapsibleCard id="bpm-diagram" title={t('bpm.diagram')} as="h4" className="">
+            <EditForm key={formKey} fields={bpmDiagramConfig(t, processes.data).fields} initial={d}
+              onSave={(body) => api.update(d.id, body)} onSaved={item.setData} />
+          </CollapsibleCard>
         </div>
       </div>
     </article>

@@ -12,7 +12,7 @@ import { normalizeHeader, parseCsv, toCsv } from './csv.js';
 export const FLOW_FIELDS = ['code', 'origin', 'destination', 'data', 'method', 'frequency', 'format', 'owner', 'monitored'];
 export const FLOW_MAX_LENGTH = { code: 20, origin: 200, destination: 200, data: 500, frequency: 100, format: 100, owner: 200 };
 export const FLOW_OPTIONS = { method: 'flowMethods', monitored: 'yesNo' };
-export const FLOWS_MAX = 300; // máximo de linhas da seção na API
+export const FLOWS_MAX = 500; // máximo de linhas da seção na API
 
 const EXTRA_HEADERS = {
   code: ['id', 'codigo', 'cod', 'code', 'fluxo', 'flow', 'flujo'],

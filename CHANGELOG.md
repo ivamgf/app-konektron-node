@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.16.0 — 2026-11-30
+
+### Adicionado
+- **Painéis em acordeão** (`CollapsibleCard`): o cabeçalho ganha um botão de seta (e o título também é clicável) para
+  abrir e fechar o painel. Usado em todas as seções do Diagnóstico de dados, nos painéis do BPM (SIPOC, processo,
+  métricas, diagrama), das Ontologias (análise, dados), nas configurações do Scrum e no cartão de arquivo. O conteúdo
+  fechado continua montado (nada digitado se perde), entra na exportação PDF/DOCX/CSV e aparece aberto na impressão.
+  Cada painel lembra se ficou aberto ou fechado e abre sozinho quando um link do índice aponta para ele.
+
+### Alterado
+- Diagnóstico de dados › **5. Mapeamento dos fluxos de dados**: removido o diagrama que aparecia antes da tabela;
+  limite de 300 para **500 fluxos** (também na importação CSV).
+
 ## 2.15.1 — 2026-11-30
 
 ### Alterado
