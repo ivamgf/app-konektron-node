@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.15.1 — 2026-11-30
+
+### Alterado
+- **Sessão por inatividade de 7 minutos para 24 horas**; o aviso com contagem regressiva aparece 5 minutos antes do
+  fim. Textos do aviso em horas (pt-BR, en, es).
+
 ## 2.15.0 — 2026-11-27
 
 ### Adicionado

@@ -1,10 +1,10 @@
-// Sessão por inatividade: sem interação com o app por 7 minutos, a sessão é encerrada; aos 6 minutos o
+// Sessão por inatividade: sem interação com o app por 24 horas, a sessão é encerrada; 5 minutos antes o
 // usuário é avisado. A hora da última interação fica no localStorage, então vale para todas as abas
 // (mexer numa aba mantém as outras abertas) e sobrevive a fechar o navegador: quem volta depois do
 // prazo não tem a sessão restaurada.
 
-export const IDLE_LIMIT_MS = 7 * 60 * 1000;
-export const IDLE_WARNING_MS = 6 * 60 * 1000;
+export const IDLE_LIMIT_MS = 24 * 60 * 60 * 1000;
+export const IDLE_WARNING_MS = IDLE_LIMIT_MS - 5 * 60 * 1000;
 export const ACTIVITY_KEY = 'kt.lastActivity';
 
 let memory = 0; // cópia em memória, para quando o localStorage não estiver disponível

@@ -132,10 +132,10 @@ export default {
     signedOut: 'Você saiu da sua conta.',
     idle: {
       title: 'Sua sessão vai expirar',
-      text: 'Por segurança, a sessão é encerrada após {minutes} minutos sem uso. Você será desconectado em {time}.',
+      text: 'Por segurança, a sessão é encerrada após {hours} horas sem uso. Você será desconectado em {time}.',
       unsaved: 'Alterações não salvas serão perdidas.',
       stay: 'Continuar conectado',
-      signedOut: 'Sua sessão foi encerrada após {minutes} minutos sem uso. Entre novamente para continuar.',
+      signedOut: 'Sua sessão foi encerrada após {hours} horas sem uso. Entre novamente para continuar.',
     },
   },
   home: {
