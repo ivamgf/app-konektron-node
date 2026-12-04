@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.17.0 — 2026-12-04
+
+### Adicionado
+- Diagnóstico de dados › Relatório › **6. Avaliação da qualidade dos dados**: botões **Importar CSV** e **Baixar modelo
+  CSV**. Uma linha por fonte avaliada (fonte, as seis dimensões com nota de 1 a 5 e evidência), cabeçalhos em
+  português, inglês ou espanhol, prévia, opção de acrescentar ou substituir e **limite de 500 fontes**. A fonte casa
+  com o código ou o nome do inventário (seção 4); notas fora de 1 a 5 ficam em branco, com aviso.
+
+### Alterado
+- A importação CSV dos fluxos (seção 5) e a da qualidade usam o mesmo componente (`TableCsvImport`); o diálogo
+  passa a mostrar o limite de linhas.
+
 ## 2.16.0 — 2026-11-30
 
 ### Adicionado

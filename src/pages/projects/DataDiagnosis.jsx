@@ -8,6 +8,7 @@ import { AiContextProvider, useAiContext } from '../../components/AiAssist.jsx';
 import ExportButtons from '../../components/ExportButtons.jsx';
 import CollapsibleCard from '../../components/CollapsibleCard.jsx';
 import FlowsCsvImport from '../../components/FlowsCsvImport.jsx';
+import QualityCsvImport from '../../components/QualityCsvImport.jsx';
 import { FieldGrid } from '../../components/forms.jsx';
 import { useCrumbLabel } from '../../components/Layout.jsx';
 import { RowsEditor, SectionLayout, StatCards } from '../../components/sections.jsx';
@@ -484,9 +485,14 @@ function ReportBody({ c, set, d, locale }) {
   const ind = reportIndicators(c);
   const score = consolidatedScore(c.maturity);
   const sourceOptions = [{ value: '', label: d.common.none }, ...(c.sources ?? []).filter((x) => x.code).map((x) => ({ value: x.code, label: [x.code, x.name].filter(Boolean).join(' · ') }))];
-  const sourceCol = (name) =>
+  // códigos que vieram de fora do inventário (ex.: importação CSV) continuam visíveis na lista
+  const sourceCol = (name, rows = []) =>
     (c.sources ?? []).some((x) => x.code)
-      ? { name, label: f.sourceCode, type: 'select', options: sourceOptions, minWidth: '9rem' }
+      ? {
+        name, label: f.sourceCode, type: 'select', minWidth: '9rem',
+        options: [...sourceOptions, ...[...new Set(rows.map((r) => r?.[name]).filter(Boolean))]
+          .filter((v) => !sourceOptions.some((o) => o.value === v)).map((v) => ({ value: v, label: v }))],
+      }
       : { name, label: f.sourceCode, maxLength: 100, minWidth: '7rem' };
 
   return (
@@ -583,9 +589,10 @@ function ReportBody({ c, set, d, locale }) {
         ]} />
       </Section>
 
-      <Section id="rep-quality" title={s.quality} help={h.quality}>
+      <Section id="rep-quality" title={s.quality} help={h.quality}
+        actions={<QualityCsvImport d={d} rows={c.quality ?? []} sources={c.sources ?? []} onImport={(v) => set('quality', v)} />}>
         <Table d={d} caption={s.quality} rows={c.quality} onChange={(v) => set('quality', v)} columns={[
-          sourceCol('sourceCode'),
+          sourceCol('sourceCode', c.quality),
           ...QUALITY_DIMS.map((k) => ({ name: k, label: d.report.qualityDims[k][0], type: 'score', minWidth: '6rem' })),
           { name: 'avg', label: d.report.average, render: (row) => <span className="fw-semibold">{fmt1(qualityRowAverage(row), locale)}</span> },
           { name: 'evidence', label: f.evidence, type: 'textarea', maxLength: 2000, minWidth: '14rem' },
