@@ -28,6 +28,66 @@ export const personName = (p) => p?.fullName || p?.email || '—';
 export const usePm = () => useOutletContext();
 
 // Aplica um movimento no quadro local (resposta imediata; a API devolve o quadro oficial)
+/** Campos da tarefa sugeridos por uma história de usuário ou requisito do projeto ligado */
+export function taskFromWorkItem(t, method, type, item) {
+  if (!item) return {};
+  const title = `${item.code} — ${item.title}`.slice(0, 200);
+  if (type === 'requirement') return { title, description: item.description || '' };
+  const story = [
+    item.asA && `${t('sa.asA')} ${item.asA}`,
+    item.iWant && `${t('sa.iWant').toLowerCase()} ${item.iWant}`,
+    item.soThat && `${t('sa.soThat').toLowerCase()} ${item.soThat}`,
+  ].filter(Boolean).join(', ');
+  const description = [story && `${story}.`, item.acceptanceCriteria && `${t('pm.task.criteria')}:\n${item.acceptanceCriteria}`]
+    .filter(Boolean).join('\n\n');
+  const points = item.storyPoints == null ? '' : String(item.storyPoints);
+  return { title, description, estimate: estimateCards(method).includes(points) ? points : '' };
+}
+
+/** Preenche só os campos vazios (nunca apaga o que a pessoa escreveu) */
+export function fillEmpty(values, suggested) {
+  const next = { ...values };
+  let changed = false;
+  for (const [k, v] of Object.entries(suggested)) {
+    if (v && (next[k] === '' || next[k] == null)) {
+      next[k] = v;
+      changed = true;
+    }
+  }
+  return changed ? next : values;
+}
+
+/** Opções "US1 — título (2 tarefas)", garantindo o item já ligado mesmo antes de a lista chegar */
+function workItemOptions(t, rows, current) {
+  const list = current && !rows.some((r) => r.id === current.id) ? [current, ...rows] : rows;
+  return list.map((r) => ({
+    value: r.id,
+    label: `${r.code} — ${r.title}${r.taskCount ? ` (${t('pm.task.taskCount', { count: r.taskCount })})` : ''}`,
+  }));
+}
+
+function WorkItemPreview({ type, item }) {
+  const { t } = useI18n();
+  if (!item || (!item.asA && !item.description)) return null;
+  return (
+    <div className="kt-pm-workitem-preview">
+      <p className="fw-semibold mb-1">
+        <i className={`bi bi-${SOURCE_ICON[type]} me-1`} aria-hidden="true" />{item.code} — {item.title}
+      </p>
+      {type === 'user_story' ? (
+        <dl className="mb-0">
+          {['asA', 'iWant', 'soThat'].filter((k) => item[k]).map((k) => (
+            <div key={k}><dt>{t(`sa.${k}`)}</dt><dd>{item[k]}</dd></div>
+          ))}
+          {item.acceptanceCriteria && <div><dt>{t('pm.task.criteria')}</dt><dd className="kt-pre">{item.acceptanceCriteria}</dd></div>}
+        </dl>
+      ) : (
+        <p className="mb-0 kt-pre">{item.description}</p>
+      )}
+    </div>
+  );
+}
+
 export function moveTaskLocally(view, taskId, columnId, position) {
   let moving;
   const columns = view.columns.map((c) => {
@@ -487,7 +547,7 @@ function Attachments({ view, task }) {
 
 // ---------------------------------------------------------------- tarefas
 
-function TaskModal({ view, task, columnId, onClose, onSaved, onDelete }) {
+function TaskModal({ view, task, columnId, preset, onClose, onSaved, onDelete }) {
   const { t } = useI18n();
   const navigate = useNavigate();
   const toast = useToast();
@@ -507,7 +567,39 @@ function TaskModal({ view, task, columnId, onClose, onSaved, onDelete }) {
       options: people.map((p) => ({ value: p.userId, label: personName(p) })) },
     // quem só lê vê os campos desabilitados (fieldset) e sem a ajuda da IA
   ].map((f) => (readOnly ? { ...f, ai: false } : f));
-  const [values, setValues] = useState(() => toFormValues(fields, task ?? { columnId }));
+
+  // história de usuário / requisito do projeto ligado que a tarefa desenvolve
+  const linkable = Boolean(view.project) || Boolean(task?.userStoryId || task?.requirementId);
+  const sources = useAsync(() => (view.project ? pmApi.sources(boardId) : Promise.resolve(null)), [boardId, view.project?.id]);
+  const stories = sources.data?.userStories ?? [];
+  const requirements = sources.data?.requirements ?? [];
+  const linkFields = linkable ? [
+    { name: 'userStoryId', label: 'pm.task.userStory', type: 'select', col: 'col-md-6',
+      options: workItemOptions(t, stories, task?.userStory ?? (preset?.type === 'user_story' ? preset.item : null)) },
+    { name: 'requirementId', label: 'pm.task.requirement', type: 'select', col: 'col-md-6',
+      options: workItemOptions(t, requirements, task?.requirement ?? (preset?.type === 'requirement' ? preset.item : null)) },
+  ] : [];
+  const [values, setValues] = useState(() => {
+    const base = toFormValues([...linkFields, ...fields], task ?? { columnId });
+    if (task || !preset) return base;
+    const field = preset.type === 'user_story' ? 'userStoryId' : 'requirementId';
+    return fillEmpty({ ...base, [field]: preset.item.id }, taskFromWorkItem(t, view.deck.method, preset.type, preset.item));
+  });
+  const [filledFrom, setFilledFrom] = useState(!task && preset ? preset.item.code : null);
+  const onChange = (name, value) => {
+    const type = { userStoryId: 'user_story', requirementId: 'requirement' }[name];
+    const item = type && (type === 'user_story' ? stories : requirements).find((r) => r.id === value);
+    setValues((v) => {
+      const next = { ...v, [name]: value };
+      if (!item) return next;
+      const filled = fillEmpty(next, taskFromWorkItem(t, view.deck.method, type, item));
+      if (filled !== next) setFilledFrom(item.code);
+      return filled;
+    });
+  };
+  const story = stories.find((r) => r.id === values.userStoryId);
+  const requirement = requirements.find((r) => r.id === values.requirementId);
+
   const { submit, busy, errors } = useSubmit(async ({ columnId: target, ...body }) => {
     if (!task) return pmApi.createTask(boardId, { ...body, columnId: target });
     await pmApi.updateTask(boardId, task.id, body);
@@ -527,7 +619,7 @@ function TaskModal({ view, task, columnId, onClose, onSaved, onDelete }) {
 
   return (
     <Modal
-      title={task ? `#${task.number} · ${t(readOnly ? 'pm.task.view' : 'pm.task.edit')}` : t('pm.task.new')}
+      title={task ? `#${task.number} · ${t(readOnly ? 'pm.task.view' : 'pm.task.edit')}` : preset ? t('pm.task.newFor', { code: preset.item.code }) : t('pm.task.new')}
       onClose={onClose}
       size="modal-lg"
       footer={
@@ -554,9 +646,25 @@ function TaskModal({ view, task, columnId, onClose, onSaved, onDelete }) {
           <i className={`bi bi-${SOURCE_ICON[task.sourceType]} me-1`} aria-hidden="true" />{t(`pm.source.${task.sourceType}`)}
         </p>
       )}
-      <form id="kt-pm-task" noValidate onSubmit={(e) => { e.preventDefault(); if (!readOnly) submit(toPayload(fields, values, t)); }}>
+      <form id="kt-pm-task" noValidate onSubmit={(e) => { e.preventDefault(); if (!readOnly) submit(toPayload([...linkFields, ...fields], values, t)); }}>
+        {linkable ? (
+          <fieldset disabled={readOnly} className="kt-pm-workitems mb-3">
+            <legend className="h6 mb-1">
+              <i className="bi bi-diagram-3 me-1" aria-hidden="true" />{t('pm.task.workItems')}
+            </legend>
+            <p className="small text-body-secondary mb-2">{t('pm.task.workItemsHelp')}</p>
+            <FieldGrid fields={linkFields} values={values} errors={errors} onChange={onChange} />
+            <WorkItemPreview type="user_story" item={story} />
+            <WorkItemPreview type="requirement" item={requirement} />
+            <p className="small text-success mb-0" role="status" aria-live="polite">
+              {filledFrom && !readOnly && <><i className="bi bi-magic me-1" aria-hidden="true" />{t('pm.task.autoFilled', { code: filledFrom })}</>}
+            </p>
+          </fieldset>
+        ) : view.canEdit && (
+          <p className="small text-body-secondary"><i className="bi bi-info-circle me-1" aria-hidden="true" />{t('pm.task.noProjectLink')}</p>
+        )}
         <fieldset disabled={readOnly}>
-          <FieldGrid fields={fields} values={values} errors={errors} onChange={(n, v) => setValues((s) => ({ ...s, [n]: v }))} />
+          <FieldGrid fields={fields} values={values} errors={errors} onChange={onChange} />
         </fieldset>
       </form>
       {task ? <Attachments view={view} task={task} /> : <p className="small text-body-secondary mb-0">{t('pm.attach.afterCreate')}</p>}
@@ -578,7 +686,12 @@ function TaskCard({ view, task, prev, next, onOpen, onMove, dragging, dragProps 
         <EstimateChip method={view.deck.method} value={task.estimate} />
       </div>
       <div className="kt-kb-meta">
-        {task.sourceType && (
+        {[task.userStory, task.requirement].filter(Boolean).map((w) => (
+          <span key={w.id} className="badge kt-pm-workitem" title={t('pm.task.develops', { code: w.code, title: w.title })}>
+            {w.code}<span className="visually-hidden"> — {t('pm.task.develops', { code: w.code, title: w.title })}</span>
+          </span>
+        ))}
+        {task.sourceType && !task.userStory && !task.requirement && (
           <span title={t(`pm.source.${task.sourceType}`)}>
             <i className={`bi bi-${SOURCE_ICON[task.sourceType]}`} aria-hidden="true" />
             <span className="visually-hidden">{t(`pm.source.${task.sourceType}`)}</span>
@@ -624,7 +737,7 @@ const SOURCE_TABS = [
   ['scrumItems', 'scrum_item'],
 ];
 
-function ImportModal({ view, onClose, onImported }) {
+function ImportModal({ view, onClose, onImported, onCreateFor }) {
   const { t, locale } = useI18n();
   const toast = useToast();
   const boardId = view.board.id;
@@ -699,16 +812,23 @@ function ImportModal({ view, onClose, onImported }) {
               </div>
               <ul className="list-group kt-pm-import-list">
                 {rows.map((r) => (
-                  <li key={r.id} className="list-group-item">
-                    <div className="form-check mb-0">
+                  <li key={r.id} className="list-group-item d-flex align-items-start gap-2">
+                    <div className="form-check mb-0 flex-grow-1">
                       <input id={`kt-imp-${r.id}`} type="checkbox" className="form-check-input" disabled={r.imported}
                         checked={r.imported || selected.has(r.id)} onChange={() => toggle(r.id)} />
                       <label className="form-check-label" htmlFor={`kt-imp-${r.id}`}>
                         <strong>{r.code}</strong> — {r.title}
                         {r.storyPoints != null && <span className="badge text-bg-light border ms-2">{r.storyPoints} pts</span>}
                         {r.imported && <span className="badge text-bg-success ms-2">{t('pm.import.already')}</span>}
+                        {r.taskCount > 0 && <span className="badge kt-pm-workitem ms-2">{t('pm.task.taskCount', { count: r.taskCount })}</span>}
                       </label>
                     </div>
+                    {sourceType !== 'scrum_item' && (
+                      <button type="button" className="btn btn-sm btn-outline-primary text-nowrap" onClick={() => onCreateFor({ type: sourceType, item: r })}>
+                        <i className="bi bi-plus-lg me-1" aria-hidden="true" />{t('pm.task.add')}
+                        <span className="visually-hidden">: {r.code}</span>
+                      </button>
+                    )}
                   </li>
                 ))}
               </ul>
@@ -732,12 +852,26 @@ export function PmBoardPage() {
   const [importing, setImporting] = useState(false);
   const [dragId, setDragId] = useState(null);
   const [drop, setDrop] = useState(null);
-  const [filter, setFilter] = useState({ assigneeId: '', priority: '' });
+  const [filter, setFilter] = useState({ assigneeId: '', priority: '', workItem: '' });
   const people = useMemo(() => [view.people.owner, ...view.people.members].filter(Boolean), [view.people]);
   const columns = view.columns;
   const method = view.deck.method;
+  // histórias e requisitos que alguma tarefa do quadro desenvolve
+  const workItems = useMemo(() => {
+    const seen = new Map();
+    for (const task of columns.flatMap((c) => c.tasks)) {
+      if (task.userStory) seen.set(`us:${task.userStory.id}`, task.userStory);
+      if (task.requirement) seen.set(`rq:${task.requirement.id}`, task.requirement);
+    }
+    return [...seen].sort(([, a], [, b]) => a.code.localeCompare(b.code, undefined, { numeric: true }));
+  }, [columns]);
+  const developsFilter = (x) => {
+    if (!filter.workItem) return true;
+    const [kind, id] = filter.workItem.split(':');
+    return (kind === 'us' ? x.userStoryId : x.requirementId) === id;
+  };
   const filtered = (tasks) =>
-    tasks.filter((x) => (!filter.assigneeId || x.assigneeId === filter.assigneeId) && (!filter.priority || x.priority === filter.priority));
+    tasks.filter((x) => (!filter.assigneeId || x.assigneeId === filter.assigneeId) && (!filter.priority || x.priority === filter.priority) && developsFilter(x));
 
   const afterSave = () => {
     toast.success(t('common.saved'));
@@ -792,7 +926,7 @@ export function PmBoardPage() {
     if (from === position) return;
     moveTask(taskId, column.id, position);
   };
-  const filtering = Boolean(filter.assigneeId || filter.priority);
+  const filtering = Boolean(filter.assigneeId || filter.priority || filter.workItem);
   const totalPoints = sumPoints(method, columns.flatMap((c) => c.tasks));
   const donePoints = sumPoints(method, columns.filter((c) => c.kind === 'done').flatMap((c) => c.tasks));
 
@@ -816,6 +950,16 @@ export function PmBoardPage() {
               {TASK_PRIORITIES.map((p) => <option key={p} value={p}>{t(`enums.cardPriority.${p}`)}</option>)}
             </select>
           </div>
+          {workItems.length > 0 && (
+            <div>
+              <label className="form-label small mb-1" htmlFor="kt-pm-f-workitem">{t('pm.task.filterWorkItem')}</label>
+              <select id="kt-pm-f-workitem" className="form-select form-select-sm kt-pm-f-workitem" value={filter.workItem}
+                onChange={(e) => setFilter((f) => ({ ...f, workItem: e.target.value }))}>
+                <option value="">{t('common.all')}</option>
+                {workItems.map(([key, w]) => <option key={key} value={key}>{w.code} — {w.title}</option>)}
+              </select>
+            </div>
+          )}
           <p className="small text-body-secondary mb-1">
             <i className="bi bi-graph-up me-1" aria-hidden="true" />{t('pm.pointsSummary', { done: donePoints, total: totalPoints })}
           </p>
@@ -914,10 +1058,17 @@ export function PmBoardPage() {
           onClose={() => setEditingColumn(null)} onSaved={afterSave} />
       )}
       {editingTask && (
-        <TaskModal view={view} task={editingTask.task} columnId={editingTask.columnId}
+        <TaskModal view={view} task={editingTask.task} columnId={editingTask.columnId} preset={editingTask.preset}
           onClose={() => { setEditingTask(null); reload(); }} onSaved={afterSave} onDelete={removeTask} />
       )}
-      {importing && <ImportModal view={view} onClose={() => setImporting(false)} onImported={reload} />}
+      {importing && (
+        <ImportModal view={view} onClose={() => setImporting(false)} onImported={reload}
+          onCreateFor={(preset) => {
+            setImporting(false);
+            const backlog = columns.find((c) => c.kind === 'backlog') ?? columns[0];
+            setEditingTask({ task: null, columnId: backlog?.id, preset });
+          }} />
+      )}
     </>
   );
 }

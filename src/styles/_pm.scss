@@ -410,3 +410,57 @@ $pcard-back-b: #0b6fd6;
     break-inside: avoid;
   }
 }
+
+// ---------- História/requisito que a tarefa desenvolve ----------
+.kt-pm-workitem {
+  color: #0a5f8c;
+  background: #e3f3fb;
+  border: 1px solid #9fd3ec;
+  font-weight: 700;
+}
+.kt-pm-workitems {
+  padding: 0.75rem 1rem;
+  border: 1px solid $card-line;
+  border-radius: 0.5rem;
+  background: rgba($brand-color-primary-blue, 0.04);
+  legend {
+    float: none;
+    width: auto;
+    font-size: 1rem;
+    font-weight: 700;
+  }
+}
+.kt-pm-workitem-preview {
+  margin-top: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border-left: 3px solid $brand-color-primary-blue;
+  background: $white;
+  font-size: 0.875rem;
+  dl > div {
+    display: flex;
+    gap: 0.4rem;
+  }
+  dt {
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  dd {
+    margin: 0;
+  }
+}
+.kt-pm-f-workitem {
+  max-width: 18rem;
+}
+[data-bs-theme='dark'] {
+  .kt-pm-workitem {
+    color: #bfe6f7;
+    background: #12384a;
+    border-color: #2b6a86;
+  }
+  .kt-pm-workitems {
+    border-color: $dark-border;
+  }
+  .kt-pm-workitem-preview {
+    background: $dark-surface-2;
+  }
+}

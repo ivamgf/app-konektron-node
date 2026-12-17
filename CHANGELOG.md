@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.19.0 — 2026-12-17
+
+### Adicionado
+- Gestão de projetos › tarefa: seção **O que esta tarefa desenvolve**, para escolher a história de usuário e/ou o
+  requisito do projeto ligado, com a prévia do item (Como/Quero/Para, critérios de aceite ou descrição) e o número de
+  tarefas que já o desenvolvem. Título, descrição e estimativa vazios são preenchidos a partir do item escolhido.
+- **Trazer do projeto**: além de importar em lote, cada história/requisito tem **Adicionar tarefa**, que abre uma
+  tarefa nova já ligada a ele.
+- Cartões mostram os códigos (ex.: US1, RF1) e o quadro ganha o filtro **História ou requisito**.
+
 ## 2.18.0 — 2026-12-17
 
 ### Adicionado
