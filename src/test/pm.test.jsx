@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { PokerCardButton, TableCard } from '../components/PokerCard.jsx';
 import { I18nProvider } from '../i18n/I18nProvider.jsx';
 import { cardPoints, cardText, cardTone, DECKS, estimateCards, sumPoints } from '../lib/estimation.js';
-import { moveTaskLocally } from '../pages/pm/Pm.jsx';
+import { fillEmpty, moveTaskLocally, taskFromWorkItem } from '../pages/pm/Pm.jsx';
 import { checkVersionFile } from '../pages/projects/Diagrams.jsx';
 
 const wrap = (ui) => render(<I18nProvider>{ui}</I18nProvider>);
@@ -81,5 +81,37 @@ describe('versões de diagrama', () => {
     expect(checkVersionFile({ name: 'a.jpeg', size: 100 }, t)).toBeNull();
     expect(checkVersionFile({ name: 'a.svg', size: 100 }, t)).toBe('dg.onlyImages');
     expect(checkVersionFile({ name: 'a.jpg', size: 11 * 1024 * 1024 }, t)).toMatch(/^dg.tooLarge/);
+  });
+});
+
+describe('tarefa ligada a história de usuário ou requisito', () => {
+  const labels = { 'sa.asA': 'Como', 'sa.iWant': 'Quero', 'sa.soThat': 'Para', 'pm.task.criteria': 'Critérios de aceite' };
+  const t = (k) => labels[k] ?? k;
+  const story = {
+    id: 's1', code: 'US1', title: 'Marcar horário', asA: 'cliente', iWant: 'marcar um horário', soThat: 'não esperar',
+    acceptanceCriteria: 'Dado um horário livre…', storyPoints: 5,
+  };
+
+  it('sugere título, descrição e estimativa a partir da história', () => {
+    const s = taskFromWorkItem(t, 'fibonacci', 'user_story', story);
+    expect(s.title).toBe('US1 — Marcar horário');
+    expect(s.description).toBe('Como cliente, quero marcar um horário, para não esperar.\n\nCritérios de aceite:\nDado um horário livre…');
+    expect(s.estimate).toBe('5');
+    // 5 pontos não é carta de camiseta: a estimativa fica em branco
+    expect(taskFromWorkItem(t, 'tshirt', 'user_story', story).estimate).toBe('');
+  });
+
+  it('usa a descrição do requisito e não inventa estimativa', () => {
+    const s = taskFromWorkItem(t, 'fibonacci', 'requirement', { id: 'r1', code: 'RF1', title: 'Agendar', description: 'O sistema deve…' });
+    expect(s).toEqual({ title: 'RF1 — Agendar', description: 'O sistema deve…' });
+    expect(taskFromWorkItem(t, 'fibonacci', 'requirement', null)).toEqual({});
+  });
+
+  it('preenche só os campos vazios', () => {
+    const values = { title: 'Minha tarefa', description: '', estimate: '' };
+    const next = fillEmpty(values, { title: 'US1 — x', description: 'd', estimate: '5' });
+    expect(next).toEqual({ title: 'Minha tarefa', description: 'd', estimate: '5' });
+    const full = { title: 'a', description: 'b', estimate: '3' };
+    expect(fillEmpty(full, { title: 'x', description: 'y', estimate: '5' })).toBe(full);
   });
 });
