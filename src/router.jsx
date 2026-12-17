@@ -23,7 +23,9 @@ import ProjectLayout, { useProject } from './pages/projects/ProjectLayout.jsx';
 import {
   ScrumArtifacts, ScrumBacklog, ScrumEvents, ScrumLayout, ScrumOverview, ScrumProject, ScrumSprintDetail, ScrumSprints,
 } from './pages/projects/Scrum.jsx';
-import { SaAnalysis, SaDiagrams, SaOverview, SaReport, SaRequirements, SaUserStories } from './pages/projects/SystemAnalysis.jsx';
+import { SaAnalysis, SaOverview, SaReport, SaRequirements, SaUserStories } from './pages/projects/SystemAnalysis.jsx';
+import { DiagramDetail, DiagramList } from './pages/projects/Diagrams.jsx';
+import { PmBoardPage, PmLayout, PmList, PmPoker, PmPokerRoom, PmSettings } from './pages/pm/Pm.jsx';
 import { About, Contacts, Faq, Home, NotFound, Terms } from './pages/public/PublicPages.jsx';
 
 // Visão geral conforme o tipo do projeto
@@ -91,7 +93,8 @@ export const routes = [
                   { path: 'analysis', element: <SaAnalysis />, handle: crumb('project.tabs.analysis') },
                   { path: 'requirements', element: <SaRequirements />, handle: crumb('project.tabs.requirements') },
                   { path: 'user-stories', element: <SaUserStories />, handle: crumb('project.tabs.userStories') },
-                  { path: 'diagrams', element: <SaDiagrams />, handle: crumb('project.tabs.diagrams') },
+                  // Diagramas com versões em imagem (software: Análise de Sistemas; dados: CRISP-DM)
+                  ...detailRoutes('diagrams', 'project.tabs.diagrams', <DiagramList />, 'diagram', ':diagramId', <DiagramDetail />, 'dg.diagram'),
                   {
                     path: 'function-points',
                     element: <FpLayout />,
@@ -191,6 +194,32 @@ export const routes = [
                     handle: crumb('project.tabs.report'),
                     element: <ReportSwitch />,
                   },
+                ],
+              },
+            ],
+          },
+          // Gestão de projetos: quadros próprios (criar: Standard/Master; participar: qualquer plano)
+          {
+            path: 'pm',
+            handle: crumb('nav.pm'),
+            children: [
+              { index: true, element: <PmList /> },
+              {
+                id: 'pmBoard',
+                path: ':boardId',
+                element: <PmLayout />,
+                handle: crumb('pm.board'),
+                children: [
+                  { index: true, element: <PmBoardPage /> },
+                  {
+                    path: 'poker',
+                    handle: crumb('pm.nav.poker'),
+                    children: [
+                      { index: true, element: <PmPoker /> },
+                      { id: 'pmPoker', path: ':sessionId', element: <PmPokerRoom />, handle: crumb('pm.poker.session') },
+                    ],
+                  },
+                  { path: 'settings', element: <PmSettings />, handle: crumb('pm.nav.settings') },
                 ],
               },
             ],

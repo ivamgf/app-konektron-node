@@ -8,11 +8,11 @@ import { useToast } from '../../components/Toasts.jsx';
 import { Loading, Modal } from '../../components/ui.jsx';
 import { useI18n } from '../../i18n/I18nProvider.jsx';
 import { useAsync, useSubmit } from '../../lib/hooks.js';
-import { PLAN_SECTIONS } from '../public/PublicPages.jsx';
+import { PLAN_SECTIONS, STANDALONE_SECTIONS } from '../public/PublicPages.jsx';
 
 // Seções do plano do dono que o plano do participante não inclui (ele não as vê no projeto)
 export const blockedFor = (ownerPlan, memberPlan) =>
-  (PLAN_SECTIONS[ownerPlan] ?? []).filter((s) => !(PLAN_SECTIONS[memberPlan] ?? []).includes(s));
+  (PLAN_SECTIONS[ownerPlan] ?? []).filter((s) => !STANDALONE_SECTIONS[s] && !(PLAN_SECTIONS[memberPlan] ?? []).includes(s));
 
 export const ACCESS_OPTIONS = ['project', 'kanban'];
 

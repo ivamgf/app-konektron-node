@@ -137,6 +137,7 @@ export const api = {
   post: (path, body, opts) => request(path, { ...opts, method: 'POST', body: body ?? {} }),
   patch: (path, body, opts) => request(path, { ...opts, method: 'PATCH', body }),
   del: (path, body, opts) => request(path, { ...opts, method: 'DELETE', body }),
-  upload: (path, file) => request(path, { method: 'PUT', file }),
+  // PUT substitui o arquivo de um registro; POST cria (versão de diagrama, anexo de tarefa)
+  upload: (path, file, { method = 'PUT', query } = {}) => request(path, { method, file, query }),
   blob: (path) => request(path, { blob: true }),
 };

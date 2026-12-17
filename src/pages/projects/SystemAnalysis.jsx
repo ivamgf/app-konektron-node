@@ -9,7 +9,8 @@ import { EmptyState, Loading, Modal } from '../../components/ui.jsx';
 import { useI18n } from '../../i18n/I18nProvider.jsx';
 import { formatDate, useAsync, useSubmit } from '../../lib/hooks.js';
 import { RequireType, useProject } from './ProjectLayout.jsx';
-import { diagramConfig, requirementConfig, userStoryConfig } from './resources.jsx';
+import { LatestVersionImage } from './Diagrams.jsx';
+import { requirementConfig, userStoryConfig } from './resources.jsx';
 
 const base = (project) => `/projects/${project.id}/system-analysis`;
 
@@ -212,13 +213,15 @@ function UserStories() {
   return <ResourceManager path={`${base(project)}/user-stories`} {...userStoryConfig(t, reqs.data ?? [])} />;
 }
 
-function DiagramPreview({ diagram }) {
+function DiagramPreview({ diagram, base: diagramsPath }) {
   const { t } = useI18n();
-  if (!diagram.source && !diagram.url) return null;
+  if (!diagram.source && !diagram.url && !diagram.latestVersion) return null;
   return (
     <div className="mb-3">
       <h4 className="h4">{diagram.title}</h4>
-      {diagram.notation === 'image' && diagram.url ? (
+      {diagram.latestVersion ? (
+        <LatestVersionImage base={diagramsPath} diagram={diagram} />
+      ) : diagram.notation === 'image' && diagram.url ? (
         <img src={diagram.url} alt={diagram.title} className="img-fluid border" />
       ) : diagram.source ? (
         <pre className="kt-pre">{diagram.source}</pre>
@@ -227,12 +230,6 @@ function DiagramPreview({ diagram }) {
       )}
     </div>
   );
-}
-
-function Diagrams() {
-  const { t } = useI18n();
-  const { project } = useProject();
-  return <ResourceManager path={`${base(project)}/diagrams`} {...diagramConfig(t)} />;
 }
 
 // Relatório completo (RF6 / RN9.2): a API devolve JSON e o app gera o PDF pela impressão
@@ -308,7 +305,7 @@ function Report() {
       ))}
 
       <h2>{t('project.tabs.diagrams')}</h2>
-      {r.diagrams.length === 0 ? <EmptyState>{t('common.empty')}</EmptyState> : r.diagrams.map((d) => <DiagramPreview key={d.id} diagram={d} />)}
+      {r.diagrams.length === 0 ? <EmptyState>{t('common.empty')}</EmptyState> : r.diagrams.map((d) => <DiagramPreview key={d.id} diagram={d} base={`${base(project)}/diagrams`} />)}
     </article>
   );
 }
@@ -322,5 +319,4 @@ export const SaOverview = Overview;
 export const SaAnalysis = only(Analysis);
 export const SaRequirements = only(Requirements);
 export const SaUserStories = only(UserStories);
-export const SaDiagrams = only(Diagrams);
 export const SaReport = only(Report);

@@ -12,13 +12,18 @@ import { useSubmit } from '../../lib/hooks.js';
 import { PlanCards } from '../billing/Billing.jsx';
 
 // Seções e planos (espelha a API: config/plans.js). CRISP-DM é exclusivo do Master.
-export const SECTION_KEYS = ['system-analysis', 'ontologies', 'bpm', 'function-point', 'commonkads', 'crisp-dm', 'scrum', 'kanban', 'data-diagnosis'];
+export const SECTION_KEYS = [
+  'system-analysis', 'ontologies', 'bpm', 'function-point', 'commonkads', 'crisp-dm', 'scrum', 'kanban', 'data-diagnosis',
+  'project-management',
+];
+// Seções fora dos projetos (com página própria no app)
+export const STANDALONE_SECTIONS = { 'project-management': '/pm' };
 export const IMPLEMENTED = SECTION_KEYS;
 // Tipo de projeto exigido; ausente = qualquer tipo (Ontologias, BPM, CommonKADS, Scrum, Kanban)
 export const SECTION_PROJECT_TYPE = { 'system-analysis': 'software', 'function-point': 'software', 'crisp-dm': 'data_analysis' };
 export const PLAN_SECTIONS = {
   free: ['system-analysis', 'scrum', 'kanban'],
-  standard: ['system-analysis', 'bpm', 'scrum', 'kanban', 'function-point'],
+  standard: ['system-analysis', 'bpm', 'scrum', 'kanban', 'function-point', 'project-management'],
   master: SECTION_KEYS,
 };
 export const PLAN_KEYS = Object.keys(PLAN_SECTIONS);
@@ -40,6 +45,7 @@ export const SECTION_ICONS = {
   scrum: 'arrow-repeat',
   kanban: 'kanban',
   'data-diagnosis': 'clipboard-data',
+  'project-management': 'kanban-fill',
 };
 
 export function Home() {
