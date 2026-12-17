@@ -13,6 +13,7 @@ import { EmptyState, Loading } from '../../components/ui.jsx';
 import { taskLabel } from '../../content/crispdm.js';
 import { useI18n } from '../../i18n/I18nProvider.jsx';
 import { formatDate, useAsync, useSubmit } from '../../lib/hooks.js';
+import { LatestVersionImage } from './Diagrams.jsx';
 import { RequireType, useProject } from './ProjectLayout.jsx';
 import { datasetConfig, ENUMS, fieldConfig, metricConfig, modelConfig, objectiveConfig, preparationConfig } from './resources.jsx';
 
@@ -388,6 +389,19 @@ function Report() {
           ))}
         </section>
       ))}
+
+      {r.diagrams?.length > 0 && (
+        <section>
+          <h2>{t('project.tabs.diagrams')}</h2>
+          {r.diagrams.map((d) => (
+            <div key={d.id} className="mb-3">
+              <h3 className="h4">{d.title} <small className="fw-normal text-body-secondary">{t(`enums.diagramType.${d.type}`)}</small></h3>
+              {d.description && <p className="small kt-prewrap mb-1">{d.description}</p>}
+              <LatestVersionImage base={`/projects/${project.id}/crisp-dm/diagrams`} diagram={d} />
+            </div>
+          ))}
+        </section>
+      )}
     </article>
   );
 }

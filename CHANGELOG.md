@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.18.0 — 2026-12-17
+
+### Adicionado
+- **Versões dos diagramas** (análise e dados): enviar PNG ou JPG (até 10 MB) com rótulo e o que mudou, galeria com
+  miniaturas, ampliação navegável pelo teclado, download, edição e exclusão. A versão atual aparece na prévia e no
+  relatório. Projetos de dados ganham a aba **Diagramas** com tipos próprios.
+- **Gestão de projetos** (`/pm`, planos pagos): quadros Kanban ligados a projetos (tarefas do Kanban entram sozinhas),
+  colunas próprias, arrastar e soltar, filtros, soma de pontos, importação de histórias/requisitos/itens do Scrum,
+  prioridade, estimativa, prazos, anexos com limite em MB e compartilhamento (editor ou leitor; contas Free só como
+  convidadas).
+- **Scrum Poker** com cartas novas (`PokerCard`), baseadas no modelo do Figma: cores por faixa com contraste AA,
+  verso com a marca, animação de virar (respeita a preferência por menos movimento) e rótulos para leitor de tela.
+
 ## 2.17.0 — 2026-12-04
 
 ### Adicionado

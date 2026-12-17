@@ -4,7 +4,7 @@ import { useAuth } from '../../auth/AuthProvider.jsx';
 import { ContentCard, Loading } from '../../components/ui.jsx';
 import { useI18n } from '../../i18n/I18nProvider.jsx';
 import { useAsync } from '../../lib/hooks.js';
-import { IMPLEMENTED, SECTION_ICONS as ICONS, SECTION_KEYS, SECTION_PROJECT_TYPE } from '../public/PublicPages.jsx';
+import { IMPLEMENTED, SECTION_ICONS as ICONS, SECTION_KEYS, SECTION_PROJECT_TYPE, STANDALONE_SECTIONS } from '../public/PublicPages.jsx';
 
 const STATIC = SECTION_KEYS.map((key) => ({
   key,
@@ -22,6 +22,7 @@ const SECTION_COLORS = {
   'crisp-dm': '#11866a',
   scrum: '#b4410c',
   kanban: '#0c8d8b',
+  'project-management': '#0a5bb5',
 };
 
 function SectionGrid({ sections, authed }) {
@@ -62,7 +63,7 @@ function SectionGrid({ sections, authed }) {
                     )}
                     <span className="kt-tile-chip">
                       <i className="bi bi-folder2 me-1" aria-hidden="true" />
-                      {s.projectType ? t(`project.types.${s.projectType}`) : t('sections.anyProject')}
+                      {STANDALONE_SECTIONS[s.key] ? t('sections.standalone') : s.projectType ? t(`project.types.${s.projectType}`) : t('sections.anyProject')}
                     </span>
                   </div>
                   {authed && s.implemented && !usable && (
@@ -71,8 +72,8 @@ function SectionGrid({ sections, authed }) {
                     </Link>
                   )}
                   {usable && (
-                    <Link to={authed ? '/projects' : '/signin'} className="btn btn-sm kt-tile-cta">
-                      {authed ? t('sections.openProjects') : t('nav.signin')} <i className="bi bi-arrow-right ms-1" aria-hidden="true" />
+                    <Link to={authed ? (STANDALONE_SECTIONS[s.key] ?? '/projects') : '/signin'} className="btn btn-sm kt-tile-cta">
+                      {authed ? t(STANDALONE_SECTIONS[s.key] ? 'sections.openSection' : 'sections.openProjects') : t('nav.signin')} <i className="bi bi-arrow-right ms-1" aria-hidden="true" />
                     </Link>
                   )}
                 </div>

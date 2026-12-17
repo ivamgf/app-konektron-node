@@ -7,7 +7,13 @@ export const ENUMS = {
   priority: ['must', 'should', 'could', 'wont'],
   storyStatus: ['backlog', 'ready', 'in_progress', 'done'],
   storyPoints: [0, 1, 2, 3, 5, 8, 13, 21, 40, 100],
-  diagramType: ['use_case', 'class', 'sequence', 'activity', 'state', 'component', 'deployment', 'er', 'bpmn', 'flowchart', 'other'],
+  diagramType: [
+    'use_case', 'class', 'sequence', 'activity', 'state', 'component', 'deployment', 'er', 'bpmn', 'flowchart',
+    'data_flow', 'data_model', 'dimensional', 'pipeline', 'architecture', 'lineage', 'other',
+  ],
+  // tipos mostrados primeiro num projeto de dados
+  dataDiagramType: ['data_flow', 'data_model', 'er', 'dimensional', 'pipeline', 'architecture', 'lineage', 'flowchart', 'bpmn', 'class', 'other'],
+  softwareDiagramType: ['use_case', 'class', 'sequence', 'activity', 'state', 'component', 'deployment', 'er', 'bpmn', 'flowchart', 'architecture', 'other'],
   notation: ['mermaid', 'plantuml', 'drawio', 'bpmn_xml', 'image', 'other'],
   phaseStatus: ['not_started', 'in_progress', 'completed'],
   decision: ['deploy', 'iterate', 'new_project', 'stop'],
@@ -114,12 +120,13 @@ export function userStoryConfig(t, requirements = []) {
   };
 }
 
-export function diagramConfig(t) {
+export function diagramConfig(t, projectType = 'software') {
+  const types = enumOptions(t, 'diagramType', ENUMS[projectType === 'software' ? 'softwareDiagramType' : 'dataDiagramType']);
   return {
     singular: 'project.tabs.diagrams',
     fields: [
       { name: 'title', label: 'sa.title', required: true, maxLength: 200, col: 'col-md-6' },
-      { name: 'type', label: 'project.type', type: 'select', required: true, options: opts(t, 'diagramType'), default: 'use_case', col: 'col-md-3' },
+      { name: 'type', label: 'project.type', type: 'select', required: true, options: types, default: projectType === 'software' ? 'use_case' : 'data_flow', col: 'col-md-3' },
       { name: 'notation', label: 'sa.notation', type: 'select', options: opts(t, 'notation'), col: 'col-md-3' },
       { name: 'description', label: 'project.description', type: 'textarea', rows: 2 },
       { name: 'url', label: 'sa.url', type: 'url', maxLength: 1000 },
@@ -131,7 +138,7 @@ export function diagramConfig(t) {
       { key: 'notation', label: 'sa.notation', render: (r) => (r.notation ? t(`enums.notation.${r.notation}`) : '—') },
       { key: 'url', label: 'sa.url', render: (r) => (r.url ? <a href={r.url} target="_blank" rel="noopener noreferrer">{t('common.open')}</a> : '—') },
     ],
-    filters: [{ name: 'type', label: 'project.type', options: opts(t, 'diagramType') }],
+    filters: [{ name: 'type', label: 'project.type', options: types }],
   };
 }
 

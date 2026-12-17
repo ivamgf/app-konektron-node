@@ -1,0 +1,412 @@
+// Gestão de projetos, Scrum Poker e versões de diagramas
+
+// ---------- Cartas do Scrum Poker (modelo do Figma "Scrum Poker Cards", com ajustes de contraste) ----------
+$pcard-border: #0a85c2; // borda e marcadores (azul do modelo)
+$pcard-ink: #0a5f8c; // índices dos cantos: 6,4:1 sobre o branco
+$pcard-low: #22cf98; // 0–5: verde do modelo, com texto escuro (9:1)
+$pcard-low-ink: #053527;
+$pcard-mid: #d9a21c; // 8–20: mostarda do modelo, com texto escuro (8:1)
+$pcard-mid-ink: #2b1d00;
+$pcard-high: #b8361a; // 40–100: vermelho do modelo, com texto branco (5,9:1)
+$pcard-special: #0b4f9e; // ? e café: azul do modelo, com texto branco (8:1)
+$pcard-back-a: #0a3f8f;
+$pcard-back-b: #0b6fd6;
+
+.kt-pcard {
+  padding: 0;
+  border: 0;
+  background: none;
+  border-radius: 0.6rem;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  &:hover:not(:disabled) {
+    transform: translateY(-4px);
+  }
+  &:focus-visible {
+    outline: 3px solid $brand-color-secondary-orange;
+    outline-offset: 3px;
+  }
+  &.is-selected {
+    transform: translateY(-10px);
+    .kt-pcard-face {
+      box-shadow: 0 0 0 3px $brand-color-secondary-orange, 0 8px 18px rgba($black, 0.25);
+    }
+  }
+  &:disabled {
+    opacity: 0.7;
+  }
+}
+
+.kt-pcard-face,
+.kt-pcard-back,
+.kt-pcard-placeholder {
+  --w: 64px;
+  --h: 100px;
+  position: relative;
+  display: block;
+  width: var(--w);
+  height: var(--h);
+  border-radius: 0.55rem;
+  &.is-sm {
+    --w: 54px;
+    --h: 84px;
+  }
+  &.is-lg {
+    --w: 84px;
+    --h: 130px;
+  }
+}
+
+.kt-pcard-face {
+  background: $white;
+  border: 2px solid $pcard-border;
+  box-shadow: inset 0 0 0 3px $white, inset 0 0 0 4px rgba($pcard-border, 0.35), 0 2px 6px rgba($black, 0.15);
+  color: $pcard-ink;
+  font-family: $font-other;
+  font-style: italic;
+  user-select: none;
+}
+.kt-pcard-corner {
+  position: absolute;
+  font-size: calc(var(--w) * 0.15);
+  font-weight: 700;
+  line-height: 1;
+  &.is-tl {
+    top: 5px;
+    left: 6px;
+  }
+  &.is-tr {
+    top: 5px;
+    right: 6px;
+  }
+  &.is-bl {
+    bottom: 5px;
+    left: 6px;
+    transform: rotate(180deg);
+  }
+  &.is-br {
+    bottom: 5px;
+    right: 6px;
+    transform: rotate(180deg);
+  }
+}
+// marcadores da marca acima e abaixo do círculo
+.kt-pcard-dot {
+  position: absolute;
+  left: 50%;
+  width: 28%;
+  height: 9%;
+  border-radius: 999px;
+  transform: translateX(-50%);
+  background: radial-gradient(circle at 35% 35%, lighten($pcard-border, 25%), $pcard-border 60%);
+  &.is-top {
+    top: 11%;
+  }
+  &.is-bottom {
+    bottom: 11%;
+  }
+}
+.kt-pcard-value {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 62%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  font-size: calc(var(--w) * 0.3);
+  font-weight: 700;
+  line-height: 1;
+  &.is-long {
+    font-size: calc(var(--w) * 0.22);
+  }
+}
+.kt-pcard-face.is-low .kt-pcard-value {
+  background: $pcard-low;
+  color: $pcard-low-ink;
+}
+.kt-pcard-face.is-mid .kt-pcard-value {
+  background: $pcard-mid;
+  color: $pcard-mid-ink;
+}
+.kt-pcard-face.is-high .kt-pcard-value {
+  background: $pcard-high;
+  color: $white;
+}
+.kt-pcard-face.is-special .kt-pcard-value {
+  background: $pcard-special;
+  color: $white;
+}
+
+// verso: azul com a marca, como o "Card verse" do modelo
+.kt-pcard-back {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10% 6%;
+  border: 2px solid $white;
+  outline: 2px solid $pcard-back-a;
+  background:
+    repeating-linear-gradient(45deg, rgba($white, 0.06) 0 4px, transparent 4px 8px),
+    linear-gradient(160deg, $pcard-back-b, $pcard-back-a);
+  color: $white;
+  box-shadow: 0 2px 6px rgba($black, 0.2);
+}
+.kt-pcard-brand {
+  font-size: calc(var(--w) * 0.11);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  opacity: 0.9;
+}
+.kt-pcard-emblem {
+  display: grid;
+  place-items: center;
+  width: 55%;
+  aspect-ratio: 1;
+  border: 2px solid rgba($white, 0.85);
+  border-radius: 50%;
+  font-size: calc(var(--w) * 0.24);
+}
+
+// mesa: carta virando ao revelar
+.kt-pcard-slot {
+  display: inline-block;
+  perspective: 600px;
+}
+.kt-pcard-flip {
+  position: relative;
+  display: block;
+  width: 54px;
+  height: 84px;
+  transform-style: preserve-3d;
+  transition: transform 0.5s ease;
+  > .kt-pcard-back,
+  > .kt-pcard-face {
+    position: absolute;
+    inset: 0;
+    backface-visibility: hidden;
+  }
+  > .kt-pcard-face {
+    transform: rotateY(180deg);
+  }
+  &.is-up {
+    transform: rotateY(180deg);
+  }
+}
+.kt-pcard-placeholder {
+  display: grid;
+  place-items: center;
+  border: 2px dashed var(--bs-border-color);
+  color: var(--bs-secondary-color);
+}
+@media (prefers-reduced-motion: reduce) {
+  .kt-pcard,
+  .kt-pcard-flip {
+    transition: none;
+  }
+}
+
+// estimativa num cartão do quadro (mini carta)
+.kt-pcard-chip {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.75rem;
+  height: 2.2rem;
+  padding: 0 0.3rem;
+  border: 1.5px solid $pcard-border;
+  border-radius: 0.3rem;
+  background: $white;
+  font-family: $font-other;
+  font-size: 0.8rem;
+  font-style: italic;
+  font-weight: 700;
+  color: $pcard-ink;
+  box-shadow: inset 0 -0.55rem 0 0 var(--chip, transparent);
+  &.is-low {
+    --chip: #{rgba($pcard-low, 0.45)};
+  }
+  &.is-mid {
+    --chip: #{rgba($pcard-mid, 0.45)};
+  }
+  &.is-high {
+    --chip: #{rgba($pcard-high, 0.35)};
+  }
+}
+
+// ---------- Sala do Scrum Poker ----------
+.kt-poker-table {
+  padding: 1.25rem 1rem;
+  border-radius: 1rem;
+  background: radial-gradient(ellipse at center, #1b7d5b 0%, #10563f 100%);
+  color: $white;
+  box-shadow: inset 0 0 0 6px rgba($black, 0.15);
+}
+.kt-poker-progress {
+  text-align: center;
+  font-weight: 600;
+  margin-bottom: 1rem;
+}
+.kt-poker-seats {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1.25rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.kt-poker-seat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  width: 96px;
+  .kt-pcard-placeholder {
+    border-color: rgba($white, 0.5);
+    color: rgba($white, 0.8);
+  }
+  &.is-me .kt-poker-name {
+    font-weight: 700;
+  }
+}
+.kt-poker-name {
+  max-width: 100%;
+  font-size: 0.8125rem;
+}
+.kt-poker-hand {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  padding-top: 0.75rem;
+}
+.kt-poker-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 0.5rem 1rem;
+  margin-bottom: 0.5rem;
+  dt {
+    font-size: 0.8125rem;
+    font-weight: 400;
+    color: var(--bs-secondary-color);
+  }
+  dd {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 700;
+  }
+}
+.kt-pm-poker-intro {
+  border-top: 4px solid $pcard-special;
+}
+
+// ---------- Quadros ----------
+.kt-pm-tile {
+  border-top: 4px solid $brand-color-primary-blue;
+  transition: box-shadow 0.15s ease;
+  &:hover,
+  &:focus-within {
+    box-shadow: 0 4px 14px rgba($black, 0.12);
+  }
+}
+.kt-pm-number {
+  font-weight: 400;
+  color: var(--bs-secondary-color);
+}
+.kt-kb-col.is-kind-backlog {
+  border-top-color: $color-gray;
+}
+.kt-kb-col.is-kind-done {
+  border-top-color: $success;
+}
+.kt-pm-import-list {
+  max-height: 50vh;
+  overflow-y: auto;
+}
+.kt-segmented {
+  &.mb-3,
+  &.mb-2 {
+    display: inline-flex;
+    flex-wrap: wrap;
+    max-width: 100%;
+    button {
+      flex: 0 0 auto;
+      white-space: nowrap;
+      padding-inline: 0.9rem;
+    }
+  }
+  button[aria-selected='true'],
+  button.active {
+    color: $white;
+    background: $brand-color-primary-blue;
+  }
+}
+
+// ---------- Versões de diagramas ----------
+.kt-dg-versions {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.75rem;
+}
+.kt-dg-version {
+  display: flex;
+  gap: 0.75rem;
+  padding: 0.5rem;
+  border: 1px solid var(--bs-border-color);
+  border-radius: 0.5rem;
+  &.is-latest {
+    border-color: $brand-color-primary-blue;
+    box-shadow: inset 3px 0 0 $brand-color-primary-blue;
+  }
+}
+.kt-dg-thumb {
+  flex: 0 0 120px;
+  height: 90px;
+  padding: 0;
+  border: 1px solid var(--bs-border-color);
+  border-radius: 0.375rem;
+  background: repeating-conic-gradient(#f1f3f5 0 25%, $white 0 50%) 0 0 / 16px 16px;
+  overflow: hidden;
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+  &:focus-visible {
+    outline: 3px solid $brand-color-secondary-orange;
+    outline-offset: 2px;
+  }
+}
+.kt-dg-version-body {
+  min-width: 0;
+  flex: 1;
+}
+.kt-dg-missing {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  min-height: 60px;
+  color: var(--bs-secondary-color);
+}
+.kt-dg-viewer {
+  text-align: center;
+  background: repeating-conic-gradient(#f1f3f5 0 25%, $white 0 50%) 0 0 / 20px 20px;
+  border-radius: 0.375rem;
+  max-height: 70vh;
+  overflow: auto;
+}
+.kt-dg-report-img {
+  max-height: 60vh;
+  background: $white;
+}
+@media print {
+  .kt-dg-report-img {
+    max-height: none;
+    break-inside: avoid;
+  }
+}

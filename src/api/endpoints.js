@@ -127,6 +127,54 @@ export const kanbanApi = {
   moveCard: (pid, id, columnId, position) => api.post(`/projects/${pid}/kanban/cards/${id}/move`, { columnId, position }),
 };
 
+// Diagramas (Análise de Sistemas ou projeto de dados) e as versões em imagem (PNG/JPG) de cada um.
+// base: /projects/:id/system-analysis/diagrams ou /projects/:id/crisp-dm/diagrams
+export const diagramVersionsApi = (base, diagramId) => ({
+  list: () => api.get(`${base}/${diagramId}/versions`),
+  // { label?, notes? } vão na query; a imagem vai no corpo
+  upload: (file, query) => api.upload(`${base}/${diagramId}/versions`, file, { method: 'POST', query }),
+  update: (versionId, body) => api.patch(`${base}/${diagramId}/versions/${versionId}`, body),
+  remove: (versionId) => api.del(`${base}/${diagramId}/versions/${versionId}`),
+  image: (versionId) => api.blob(`${base}/${diagramId}/versions/${versionId}/file`),
+});
+
+// Gestão de projetos: quadros próprios (Standard/Master), compartilháveis com qualquer conta
+const PM = '/pm/boards';
+export const pmApi = {
+  list: (query) => api.get(PM, query),
+  create: (body) => api.post(PM, body),
+  board: (id) => api.get(`${PM}/${id}`),
+  update: (id, body) => api.patch(`${PM}/${id}`, body),
+  remove: (id) => api.del(`${PM}/${id}`),
+  members: (id) => api.get(`${PM}/${id}/members`),
+  addMember: (id, body) => api.post(`${PM}/${id}/members`, body),
+  updateMember: (id, memberId, role) => api.patch(`${PM}/${id}/members/${memberId}`, { role }),
+  removeMember: (id, memberId) => api.del(`${PM}/${id}/members/${memberId}`),
+  sources: (id) => api.get(`${PM}/${id}/sources`),
+  import: (id, body) => api.post(`${PM}/${id}/import`, body),
+  createColumn: (id, body) => api.post(`${PM}/${id}/columns`, body),
+  updateColumn: (id, columnId, body) => api.patch(`${PM}/${id}/columns/${columnId}`, body),
+  removeColumn: (id, columnId) => api.del(`${PM}/${id}/columns/${columnId}`),
+  moveColumn: (id, columnId, position) => api.post(`${PM}/${id}/columns/${columnId}/move`, { position }),
+  createTask: (id, body) => api.post(`${PM}/${id}/tasks`, body),
+  updateTask: (id, taskId, body) => api.patch(`${PM}/${id}/tasks/${taskId}`, body),
+  removeTask: (id, taskId) => api.del(`${PM}/${id}/tasks/${taskId}`),
+  moveTask: (id, taskId, columnId, position) => api.post(`${PM}/${id}/tasks/${taskId}/move`, { columnId, position }),
+  attachments: (id, taskId) => api.get(`${PM}/${id}/tasks/${taskId}/attachments`),
+  attach: (id, taskId, file) => api.upload(`${PM}/${id}/tasks/${taskId}/attachments`, file, { method: 'POST' }),
+  attachment: (id, taskId, attachmentId) => api.blob(`${PM}/${id}/tasks/${taskId}/attachments/${attachmentId}`),
+  removeAttachment: (id, taskId, attachmentId) => api.del(`${PM}/${id}/tasks/${taskId}/attachments/${attachmentId}`),
+  pokerSessions: (id) => api.get(`${PM}/${id}/poker`),
+  createPoker: (id, body) => api.post(`${PM}/${id}/poker`, body),
+  poker: (id, sessionId) => api.get(`${PM}/${id}/poker/${sessionId}`),
+  vote: (id, sessionId, value) => api.post(`${PM}/${id}/poker/${sessionId}/vote`, { value }),
+  withdraw: (id, sessionId) => api.del(`${PM}/${id}/poker/${sessionId}/vote`),
+  reveal: (id, sessionId) => api.post(`${PM}/${id}/poker/${sessionId}/reveal`),
+  newRound: (id, sessionId) => api.post(`${PM}/${id}/poker/${sessionId}/round`),
+  accept: (id, sessionId, value) => api.post(`${PM}/${id}/poker/${sessionId}/accept`, { value }),
+  removePoker: (id, sessionId) => api.del(`${PM}/${id}/poker/${sessionId}`),
+};
+
 // CRUD genérico para os recursos que seguem o crudRouter da API
 export const resourceApi = (basePath) => ({
   list: (query) => api.get(basePath, query),

@@ -43,6 +43,7 @@ const TABS = {
     ['datasets', 'datasets', 'table', DM],
     ['preparation', 'preparation', 'funnel', DM],
     ['models', 'models', 'cpu', DM],
+    ['diagrams', 'diagrams', 'diagram-3', DM],
     ...SHARED_TABS,
     ['kanban', 'kanban', 'kanban', 'kanban'],
     ['report', 'report', 'file-earmark-pdf', DM],
