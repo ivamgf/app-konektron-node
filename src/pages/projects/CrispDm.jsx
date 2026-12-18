@@ -212,7 +212,7 @@ function Phases() {
 function Objectives() {
   const { t } = useI18n();
   const { project } = useProject();
-  return <ResourceManager path={`${base(project)}/objectives`} {...objectiveConfig(t)} />;
+  return <ResourceManager path={`${base(project)}/objectives`} {...objectiveConfig(t)} csvTitle={t('project.tabs.objectives')} />;
 }
 
 function Datasets() {
@@ -280,7 +280,7 @@ function DatasetDetail() {
         [t('project.description'), d.description], [t('dm.qualityNotes'), d.qualityNotes],
       ]} />
       <h3 className="h3">{t('dm.fields')}</h3>
-      <ResourceManager path={`${base(project)}/datasets/${d.id}/fields`} {...fieldConfig(t)} />
+      <ResourceManager path={`${base(project)}/datasets/${d.id}/fields`} {...fieldConfig(t)} csvTitle={`${t('dm.fields')} ${d.name}`} />
     </>
   );
 }
@@ -290,7 +290,10 @@ function Preparation() {
   const { project } = useProject();
   const datasets = useAsync(() => resourceApi(`${base(project)}/datasets`).list(), [project.id]);
   if (datasets.loading && !datasets.data) return <Loading small />;
-  return <ResourceManager path={`${base(project)}/preparation-steps`} {...preparationConfig(t, datasets.data ?? [])} />;
+  return (
+    <ResourceManager path={`${base(project)}/preparation-steps`} {...preparationConfig(t, datasets.data ?? [])}
+      csvTitle={t('project.tabs.preparation')} />
+  );
 }
 
 function Models() {
@@ -299,7 +302,7 @@ function Models() {
   const datasets = useAsync(() => resourceApi(`${base(project)}/datasets`).list(), [project.id]);
   if (datasets.loading && !datasets.data) return <Loading small />;
   return (
-    <ResourceManager path={`${base(project)}/models`} {...modelConfig(t, datasets.data ?? [])}
+    <ResourceManager path={`${base(project)}/models`} {...modelConfig(t, datasets.data ?? [])} csvTitle={t('project.tabs.models')}
       rowLink={(row) => `/projects/${project.id}/models/${row.id}`} />
   );
 }
@@ -328,7 +331,7 @@ function ModelDetail() {
         </>
       )}
       <h3 className="h3">{t('dm.metrics')}</h3>
-      <ResourceManager path={`${base(project)}/models/${m.id}/metrics`} {...metricConfig(t)} />
+      <ResourceManager path={`${base(project)}/models/${m.id}/metrics`} {...metricConfig(t)} csvTitle={`${t('dm.metrics')} ${m.name}`} />
     </>
   );
 }

@@ -5,8 +5,11 @@ import { resourceApi } from '../api/endpoints.js';
 import { useI18n } from '../i18n/I18nProvider.jsx';
 import { useAsync, useSubmit } from '../lib/hooks.js';
 import { FieldGrid, toFormValues, toPayload } from './forms.jsx';
+import { ColumnsCsv } from './TableCsvImport.jsx';
 import { useToast } from './Toasts.jsx';
 import { EmptyState, Loading, Modal } from './ui.jsx';
+
+export const CSV_IMPORT_MAX = 500; // linhas por importação de CSV (um POST por linha)
 
 /**
  * @param {object} p
@@ -21,6 +24,8 @@ import { EmptyState, Loading, Modal } from './ui.jsx';
  * @param {Function} [p.onChange] chamado após criar/editar/excluir
  * @param {Function} [p.afterCreate] (registro) => void, ex.: abrir o detalhe para enviar o arquivo
  * @param {Function} [p.actions]  ({ reload, rows }) => botões extras ao lado de "Novo" (ex.: importar/exportar CSV)
+ * @param {string} [p.csvTitle]   com ele aparecem "Importar CSV", "Exportar CSV" e "Baixar modelo CSV", montados
+ *                                pelos campos do formulário; a importação cria um registro por linha do arquivo
  */
 export default function ResourceManager({
   path,
@@ -34,6 +39,7 @@ export default function ResourceManager({
   onChange,
   afterCreate,
   actions,
+  csvTitle,
 }) {
   const { t } = useI18n();
   const toast = useToast();
@@ -66,6 +72,32 @@ export default function ResourceManager({
   };
 
   const rows = useMemo(() => list.data ?? [], [list.data]);
+  const csvFields = useMemo(() => fields.filter((f) => !f.readOnly), [fields]);
+
+  // cada linha do arquivo vira um POST, na ordem; as que falham voltam com o motivo
+  const importCsv = async (fileRows, lines) => {
+    const label = (name) => t(fields.find((f) => f.name === name)?.label ?? name);
+    const errors = [];
+    let count = 0;
+    for (const [i, row] of fileRows.entries()) {
+      try {
+        const filled = Object.fromEntries(Object.entries(row).filter(([, v]) => v !== '' && v != null).map(([k, v]) => [k, String(v)]));
+        await api.create(transform(toPayload(fields, { ...toFormValues(fields, {}), ...filled }, t)));
+        count++;
+      } catch (err) {
+        const message = err.field ? `${label(err.field)}: ${err.message}`
+          : err.details && typeof err.details === 'object' && !Array.isArray(err.details)
+            ? Object.entries(err.details).map(([k, v]) => `${label(k)}: ${[].concat(v)[0]}`).join('; ')
+            : err.message;
+        errors.push({ line: lines[i], message });
+      }
+    }
+    if (count) {
+      await list.reload();
+      onChange?.();
+    }
+    return { count, errors };
+  };
 
   return (
     <div>
@@ -89,6 +121,10 @@ export default function ResourceManager({
           ))}
         </div>
         <div className="d-flex flex-wrap gap-2">
+          {csvTitle && (
+            <ColumnsCsv title={csvTitle} rows={rows} submit={importCsv} max={CSV_IMPORT_MAX} small={false}
+              columns={csvFields.map((f) => ({ ...f, label: t(f.label), required: f.required && f.default == null }))} />
+          )}
           {actions?.({ reload: async () => { await list.reload(); onChange?.(); }, rows })}
           <button type="button" className="btn btn-primary" onClick={() => open('new')}>
             <i className="bi bi-plus-lg me-1" aria-hidden="true" />

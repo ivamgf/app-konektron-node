@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.21.0 — 2026-12-18
+
+### Adicionado
+- Diagnóstico de dados: **todas as tabelas** do inventário, do relatório e do plano ganham **Importar CSV**,
+  **Exportar CSV** e **Baixar modelo CSV**, montados a partir das colunas da própria tabela. O modelo traz os
+  cabeçalhos da tela; a importação aceita rótulos ou chaves nas listas, datas 31/01/2026 ou 2026-01-31 e números
+  com vírgula, mostra a prévia e os ajustes feitos, e acrescenta ou substitui as linhas (gravadas ao salvar).
+- Relatório › **6. Avaliação da qualidade dos dados**: **Exportar CSV**.
+- CRISP-DM: **objetivos**, **dicionário de dados** de cada dataset, **passos de preparação**, **modelos** e
+  **métricas** ganham **Importar CSV**, **Exportar CSV** e **Baixar modelo CSV**. A importação cria um registro por
+  linha; as linhas recusadas aparecem com o motivo e podem ser reenviadas sem duplicar as que já entraram.
+
 ## 2.20.0 — 2026-12-18
 
 ### Adicionado
