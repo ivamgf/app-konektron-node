@@ -684,6 +684,7 @@ export default {
     sizeBytes: 'Size (bytes)',
     collectedAt: 'Collected on',
     qualityNotes: 'Quality notes',
+    export: { button: 'Export CSV', help: 'Downloads the list of datasets as CSV, in the format the import accepts.' },
     import: {
       button: 'Import CSV',
       title: 'Import datasets from a CSV file',

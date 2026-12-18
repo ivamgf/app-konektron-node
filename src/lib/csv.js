@@ -126,3 +126,21 @@ export function csvToDatasets(text) {
   });
   return { datasets, lines, columns: [...new Set(columns.filter(Boolean))], ignored, missingName: !columns.includes('name') };
 }
+
+/**
+ * Lista de datasets em CSV, com as mesmas colunas da importação (o arquivo pode ser importado de volta).
+ * @param {object[]} datasets  como a API devolve
+ * @param {Function} label     (campo) => rótulo da coluna no idioma da tela
+ */
+export function datasetsToCsv(datasets, label) {
+  const value = (d, f) => {
+    const v = d[f];
+    if (v == null) return '';
+    return f === 'collectedAt' ? String(v).slice(0, 10) : v; // AAAA-MM-DD
+  };
+  return toCsv([DATASET_FIELDS.map(label), ...datasets.map((d) => DATASET_FIELDS.map((f) => value(d, f)))]);
+}
+
+// Nome de arquivo seguro: "Churn / 2026" → "Churn-2026"
+export const fileSlug = (text) =>
+  String(text ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w.-]+/g, '-').replace(/^-+|-+$/g, '');

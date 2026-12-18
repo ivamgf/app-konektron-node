@@ -110,12 +110,15 @@ export function csvToFlows(text) {
   return { flows, lines, columns: FLOW_FIELDS.filter((f) => columns.includes(f)), ignored, warnings };
 }
 
-// Modelo para preencher: cabeçalho com os rótulos do idioma e os fluxos de exemplo do relatório
-export function flowsTemplateCsv(locale) {
+// Fluxos em CSV: cabeçalho com os rótulos do idioma e, nas listas, o rótulo da opção (a importação lê de volta)
+export function flowsToCsv(flows, locale) {
   const d = ddText(locale);
-  const label = (field, value) => (FLOW_OPTIONS[field] && value ? d.options[FLOW_OPTIONS[field]][value] : value);
+  const label = (field, value) => (FLOW_OPTIONS[field] && value ? d.options[FLOW_OPTIONS[field]][value] ?? value : value);
   return toCsv([
     FLOW_FIELDS.map((f) => d.report.fields[f]),
-    ...d.templates.report.examples.flows.map((row) => FLOW_FIELDS.map((f) => label(f, row[f] ?? ''))),
+    ...flows.map((row) => FLOW_FIELDS.map((f) => label(f, row?.[f] ?? ''))),
   ]);
 }
+
+// Modelo para preencher: os fluxos de exemplo do relatório
+export const flowsTemplateCsv = (locale) => flowsToCsv(ddText(locale).templates.report.examples.flows, locale);

@@ -7,7 +7,7 @@ import { ToastProvider } from '../components/Toasts.jsx';
 import { DD_TEXT } from '../content/dataDiagnosis.js';
 import { I18nProvider } from '../i18n/I18nProvider.jsx';
 import { parseCsv, toCsv } from '../lib/csv.js';
-import { csvToFlows, FLOW_FIELDS, FLOWS_MAX, flowsTemplateCsv } from '../lib/flowsCsv.js';
+import { csvToFlows, FLOW_FIELDS, FLOWS_MAX, flowsTemplateCsv, flowsToCsv } from '../lib/flowsCsv.js';
 import { SECTION_KEYS } from '../pages/public/PublicPages.jsx';
 import { routes } from '../router.jsx';
 
@@ -48,6 +48,30 @@ describe('CSV dos fluxos de dados (diagnóstico › seção 5)', () => {
       const examples = DD_TEXT[locale].templates.report.examples.flows;
       expect(r.flows, locale).toEqual(examples.map((row) => Object.fromEntries(FLOW_FIELDS.map((f) => [f, row[f] ?? '']))));
     }
+  });
+});
+
+describe('exportar os fluxos em CSV', () => {
+  const flows = [
+    { code: 'FL01', origin: 'ERP; matriz', destination: 'DW', data: 'Vendas "brutas"', method: 'etl', frequency: 'Diária', format: 'SQL', owner: 'Ana', monitored: 'yes' },
+    { code: 'FL02', origin: 'Planilha', destination: 'DW', method: 'manual', monitored: '' },
+  ];
+
+  it('rótulos do idioma no cabeçalho e nas listas; a importação lê de volta sem perdas, em cada idioma', () => {
+    for (const locale of Object.keys(DD_TEXT)) {
+      const csv = flowsToCsv(flows, locale);
+      const [header, first] = parseCsv(csv);
+      expect(header, locale).toEqual(FLOW_FIELDS.map((f) => DD_TEXT[locale].report.fields[f]));
+      expect(first[4], locale).toBe(DD_TEXT[locale].options.flowMethods.etl);
+      const r = csvToFlows(csv);
+      expect(r.warnings, locale).toEqual([]);
+      expect(r.flows, locale).toEqual(flows.map((row) => Object.fromEntries(FLOW_FIELDS.map((f) => [f, row[f] ?? '']))));
+    }
+  });
+
+  it('sem fluxos, só o cabeçalho; valor fora da lista sai como está', () => {
+    expect(parseCsv(flowsToCsv([], 'pt-BR'))).toHaveLength(1);
+    expect(parseCsv(flowsToCsv([{ method: 'legado' }], 'pt-BR'))[1][4]).toBe('legado');
   });
 });
 
@@ -144,5 +168,29 @@ describe('importar fluxos de um CSV no relatório de diagnóstico', () => {
     const big = toCsv([['ID'], ...Array.from({ length: FLOWS_MAX }, (_, i) => [`F${i}`])]);
     fireEvent.change(within(dialog).getByLabelText('Arquivo CSV'), { target: { files: [new File([big], 'big.csv')] } });
     expect(await within(dialog).findByText(`A seção aceita no máximo ${FLOWS_MAX} fluxos; com este arquivo ficariam ${FLOWS_MAX + 1}.`)).toBeTruthy();
+  });
+
+  it('exporta as linhas atuais da tabela (inclusive as não salvas) em CSV', async () => {
+    const blobs = [];
+    const { createObjectURL, revokeObjectURL } = URL;
+    URL.createObjectURL = (b) => (blobs.push(b), 'blob:x');
+    URL.revokeObjectURL = () => {};
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function () {
+      blobs.at(-1).fileName = this.download;
+    });
+    const dialog = await openImport(CSV);
+    await within(dialog).findByText('2 fluxo(s) em fluxos.csv.');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Importar 2 fluxo(s)' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    const section = screen.getByRole('heading', { name: '5. Mapeamento dos fluxos de dados' }).closest('section');
+    fireEvent.click(within(section).getByRole('button', { name: /Exportar CSV/ }));
+    expect(blobs).toHaveLength(1);
+    expect(blobs[0].fileName).toBe('fluxos-de-dados.csv');
+    const r = csvToFlows(await blobs[0].text());
+    expect(r.flows.map((f) => [f.code, f.method, f.monitored])).toEqual([
+      ['FL00', 'api', 'yes'], ['FL01', 'etl', 'yes'], ['FL02', 'manual', 'no'],
+    ]);
+    click.mockRestore();
+    Object.assign(URL, { createObjectURL, revokeObjectURL });
   });
 });
