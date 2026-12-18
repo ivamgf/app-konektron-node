@@ -3,7 +3,8 @@
 // alterações não salvas até o documento ser salvo.
 //
 // spec: { text, fields, max, read(text) → { rows, lines, columns, ignored, warnings }, template(locale),
-//   label(field), display(field, value), hints: string[] }
+//   label(field), display(field, value), hints: string[], toCsv?(rows, locale) }
+// Com spec.toCsv aparece também "Exportar CSV" (as linhas atuais da tabela, salvas ou não).
 // text é o bloco de textos do idioma (ex.: d.report.flowImport), com {count}, {max}, {file}… nos lugares.
 import { useId, useState } from 'react';
 import { downloadCsv } from '../lib/csv.js';
@@ -75,7 +76,8 @@ function ImportModal({ spec, rows, onImport, onClose }) {
           <input id={`${id}-file`} type="file" className="form-control" accept=".csv,.txt,text/csv"
             onChange={(e) => read(e.target.files?.[0])} />
         </div>
-        <TemplateButton spec={spec} />
+        {spec.toCsv && <ExportButton spec={spec} rows={rows} />}
+      <TemplateButton spec={spec} />
       </div>
 
       {existing > 0 && (
@@ -141,6 +143,16 @@ function ImportModal({ spec, rows, onImport, onClose }) {
   );
 }
 
+function ExportButton({ spec, rows }) {
+  const { locale } = useI18n();
+  return (
+    <button type="button" className="btn btn-outline-secondary btn-sm" disabled={rows.length === 0} title={spec.text.exportHelp}
+      onClick={() => downloadCsv(spec.toCsv(rows, locale), spec.text.exportFile)}>
+      <i className="bi bi-box-arrow-down me-1" aria-hidden="true" />{spec.text.export}
+    </button>
+  );
+}
+
 function TemplateButton({ spec }) {
   const { locale } = useI18n();
   return (
@@ -158,6 +170,7 @@ export default function TableCsvImport({ spec, rows = [], onImport }) {
       <button type="button" className="btn btn-outline-primary btn-sm" onClick={() => setOpen(true)} aria-haspopup="dialog">
         <i className="bi bi-filetype-csv me-1" aria-hidden="true" />{spec.text.button}
       </button>
+      {spec.toCsv && <ExportButton spec={spec} rows={rows} />}
       <TemplateButton spec={spec} />
       {open && <ImportModal spec={spec} rows={rows} onImport={onImport} onClose={() => setOpen(false)} />}
     </div>

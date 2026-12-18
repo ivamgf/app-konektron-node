@@ -4,8 +4,8 @@ import { crispdmApi, resourceApi } from '../../api/endpoints.js';
 import { AiButton } from '../../components/AiAssist.jsx';
 import { enumOptions } from '../../components/forms.jsx';
 import { useCrumbLabel } from '../../components/Layout.jsx';
-import DatasetCsvImport from '../../components/DatasetCsvImport.jsx';
-import ResourceManager from '../../components/ResourceManager.jsx';
+import DatasetCsvImport, { DatasetCsvExport } from '../../components/DatasetCsvImport.jsx';
+import ResourceManager, { ResourceFormModal } from '../../components/ResourceManager.jsx';
 import ExportButtons from '../../components/ExportButtons.jsx';
 import { useToast } from '../../components/Toasts.jsx';
 import { sameValues, SaveButton, saveShortcut, useUnsavedChanges } from '../../components/unsaved.jsx';
@@ -221,7 +221,12 @@ function Datasets() {
   return (
     <ResourceManager path={`${base(project)}/datasets`} {...datasetConfig(t)}
       rowLink={(row) => `/projects/${project.id}/datasets/${row.id}`}
-      actions={({ reload }) => <DatasetCsvImport projectId={project.id} onImported={reload} />} />
+      actions={({ reload, rows }) => (
+        <>
+          <DatasetCsvExport datasets={rows} projectName={project.name} />
+          <DatasetCsvImport projectId={project.id} onImported={reload} />
+        </>
+      )} />
   );
 }
 
@@ -242,14 +247,32 @@ function DatasetDetail() {
   const { t, locale } = useI18n();
   const { project } = useProject();
   const { datasetId } = useParams();
-  const ds = useAsync(() => resourceApi(`${base(project)}/datasets`).get(datasetId), [datasetId]);
+  const api = resourceApi(`${base(project)}/datasets`);
+  const ds = useAsync(() => api.get(datasetId), [datasetId]);
+  const [editing, setEditing] = useState(false);
   useCrumbLabel('dataset', ds.data?.name);
   if (ds.loading && !ds.data) return <Loading small />;
   if (!ds.data) return <EmptyState>{t('errors.notFoundTitle')}</EmptyState>;
   const d = ds.data;
+  const config = datasetConfig(t);
   return (
     <>
-      <h2 className="h2">{d.name}</h2>
+      <div className="d-flex flex-wrap justify-content-between align-items-start gap-2">
+        <h2 className="h2">{d.name}</h2>
+        <button type="button" className="btn btn-outline-primary" onClick={() => setEditing(true)} aria-haspopup="dialog">
+          <i className="bi bi-pencil me-1" aria-hidden="true" />{t('common.edit')}
+        </button>
+      </div>
+      {editing && (
+        <ResourceFormModal title={`${t('common.edit')}: ${t(config.singular)}`} fields={config.fields} row={d}
+          request={(payload) => api.update(d.id, payload)}
+          onSaved={(saved) => {
+            // a resposta pode não trazer tudo do GET (ex.: campos); mantém o que já havia
+            ds.setData({ ...d, ...saved });
+            setEditing(false);
+          }}
+          onClose={() => setEditing(false)} />
+      )}
       <Detail rows={[
         [t('dm.source'), d.source], [t('dm.format'), d.format], [t('dm.location'), d.location],
         [t('dm.rowCount'), d.rowCount?.toLocaleString()], [t('dm.columnCount'), d.columnCount],

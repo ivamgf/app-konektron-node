@@ -1,6 +1,6 @@
-// Diagnóstico de dados › Relatório › "5. Mapeamento dos fluxos de dados": importar CSV e baixar o modelo.
+// Diagnóstico de dados › Relatório › "5. Mapeamento dos fluxos de dados": importar e exportar CSV e baixar o modelo.
 import { DD_ENUMS } from '../content/dataDiagnosis.js';
-import { csvToFlows, FLOW_FIELDS, FLOW_OPTIONS, FLOWS_MAX, flowsTemplateCsv } from '../lib/flowsCsv.js';
+import { csvToFlows, FLOW_FIELDS, FLOW_OPTIONS, FLOWS_MAX, flowsTemplateCsv, flowsToCsv } from '../lib/flowsCsv.js';
 import TableCsvImport, { fill } from './TableCsvImport.jsx';
 
 export default function FlowsCsvImport({ d, rows = [], onImport }) {
@@ -15,6 +15,7 @@ export default function FlowsCsvImport({ d, rows = [], onImport }) {
       return { ...r, rows: r.flows };
     },
     template: flowsTemplateCsv,
+    toCsv: flowsToCsv,
     label: (k) => f[k],
     display: (k, v) => (FLOW_OPTIONS[k] && v ? d.options[FLOW_OPTIONS[k]][v] : v),
     hints: [

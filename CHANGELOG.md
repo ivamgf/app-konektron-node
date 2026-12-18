@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.20.0 — 2026-12-18
+
+### Adicionado
+- CRISP-DM › dataset: botão **Editar** na página de cada dataset, com o mesmo formulário da lista; os dados
+  aparecem atualizados sem sair da página.
+- CRISP-DM › Datasets: **Exportar CSV** baixa a lista de datasets com as mesmas colunas da importação (o arquivo
+  pode ser importado de volta), no idioma da tela.
+- Diagnóstico de dados › relatório › **5. Mapeamento dos fluxos de dados**: **Exportar CSV** baixa os fluxos da
+  tabela (inclusive os ainda não salvos), com os rótulos do idioma e no formato que a importação aceita.
+
 ## 2.19.0 — 2026-12-17
 
 ### Adicionado

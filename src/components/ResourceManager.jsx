@@ -1,5 +1,5 @@
 // CRUD guiado por configuração para os recursos que seguem o crudRouter da API
-import { useMemo, useState } from 'react';
+import { useId, useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { resourceApi } from '../api/endpoints.js';
 import { useI18n } from '../i18n/I18nProvider.jsx';
@@ -20,7 +20,7 @@ import { EmptyState, Loading, Modal } from './ui.jsx';
  * @param {Function} [p.transform] ajusta o corpo antes de enviar (ex.: texto -> número)
  * @param {Function} [p.onChange] chamado após criar/editar/excluir
  * @param {Function} [p.afterCreate] (registro) => void, ex.: abrir o detalhe para enviar o arquivo
- * @param {Function} [p.actions]  ({ reload }) => botões extras ao lado de "Novo" (ex.: importar CSV)
+ * @param {Function} [p.actions]  ({ reload, rows }) => botões extras ao lado de "Novo" (ex.: importar/exportar CSV)
  */
 export default function ResourceManager({
   path,
@@ -39,40 +39,18 @@ export default function ResourceManager({
   const toast = useToast();
   const [query, setQuery] = useState({});
   const [editing, setEditing] = useState(null); // null | 'new' | row
-  const [values, setValues] = useState({});
-  const [localErrors, setLocalErrors] = useState({});
   const api = useMemo(() => resourceApi(path), [path]);
   const list = useAsync(() => api.list(query), [path, query]);
 
-  const open = (row) => {
-    setEditing(row);
-    setLocalErrors({});
-    setValues(toFormValues(fields, row === 'new' ? {} : row));
-  };
+  const open = (row) => setEditing(row);
   const close = () => setEditing(null);
 
-  const save = useSubmit(
-    (payload) => (editing === 'new' ? api.create(payload) : api.update(editing.id, payload)),
-    {
-      onSuccess: async (saved) => {
-        const created = editing === 'new';
-        toast.success(t('common.saved'));
-        close();
-        if (created && afterCreate) return afterCreate(saved);
-        await list.reload();
-        onChange?.();
-      },
-    },
-  );
-
-  const onSubmit = (e) => {
-    e.preventDefault();
-    try {
-      setLocalErrors({});
-      save.submit(transform(toPayload(fields, values, t)));
-    } catch (err) {
-      if (err.field) setLocalErrors({ [err.field]: err.message });
-    }
+  const onSaved = async (saved) => {
+    const created = editing === 'new';
+    close();
+    if (created && afterCreate) return afterCreate(saved);
+    await list.reload();
+    onChange?.();
   };
 
   const remove = async (row) => {
@@ -88,7 +66,6 @@ export default function ResourceManager({
   };
 
   const rows = useMemo(() => list.data ?? [], [list.data]);
-  const errors = { ...save.errors, ...localErrors };
 
   return (
     <div>
@@ -112,7 +89,7 @@ export default function ResourceManager({
           ))}
         </div>
         <div className="d-flex flex-wrap gap-2">
-          {actions?.({ reload: async () => { await list.reload(); onChange?.(); } })}
+          {actions?.({ reload: async () => { await list.reload(); onChange?.(); }, rows })}
           <button type="button" className="btn btn-primary" onClick={() => open('new')}>
             <i className="bi bi-plus-lg me-1" aria-hidden="true" />
             {t('common.new')}
@@ -164,25 +141,72 @@ export default function ResourceManager({
       )}
 
       {editing && (
-        <Modal
+        <ResourceFormModal
           title={`${editing === 'new' ? t('common.new') : t('common.edit')}: ${t(singular)}`}
+          fields={fields}
+          row={editing === 'new' ? null : editing}
+          transform={transform}
+          request={(payload) => (editing === 'new' ? api.create(payload) : api.update(editing.id, payload))}
+          onSaved={onSaved}
           onClose={close}
-          size="modal-lg"
-          footer={
-            <>
-              <button type="button" className="btn btn-outline-secondary" onClick={close}>{t('common.cancel')}</button>
-              <button type="submit" form="kt-resource-form" className="btn btn-primary" disabled={save.busy}>
-                {save.busy ? t('common.saving') : t('common.save')}
-              </button>
-            </>
-          }
-        >
-          <form id="kt-resource-form" onSubmit={onSubmit} noValidate>
-            <FieldGrid fields={fields} values={values} errors={errors}
-              onChange={(name, v) => setValues((s) => ({ ...s, [name]: v }))} />
-          </form>
-        </Modal>
+        />
       )}
     </div>
+  );
+}
+
+/**
+ * Formulário de um registro num modal (criar ou editar), com os campos de forms.jsx.
+ * @param {object} p
+ * @param {string} p.title
+ * @param {Array}  p.fields
+ * @param {object|null} p.row        registro a editar (null = novo)
+ * @param {Function} [p.transform]   ajusta o corpo antes de enviar
+ * @param {Function} p.request       (payload) => Promise com o registro gravado
+ * @param {Function} p.onSaved       (registro) => void, depois do aviso "Salvo"
+ * @param {Function} p.onClose
+ */
+export function ResourceFormModal({ title, fields, row, transform = (payload) => payload, request, onSaved, onClose }) {
+  const { t } = useI18n();
+  const toast = useToast();
+  const formId = useId();
+  const [values, setValues] = useState(() => toFormValues(fields, row ?? {}));
+  const [localErrors, setLocalErrors] = useState({});
+  const save = useSubmit(request, {
+    onSuccess: async (saved) => {
+      toast.success(t('common.saved'));
+      await onSaved(saved);
+    },
+  });
+
+  const onSubmit = (e) => {
+    e.preventDefault();
+    try {
+      setLocalErrors({});
+      save.submit(transform(toPayload(fields, values, t)));
+    } catch (err) {
+      if (err.field) setLocalErrors({ [err.field]: err.message });
+    }
+  };
+
+  return (
+    <Modal
+      title={title}
+      onClose={onClose}
+      size="modal-lg"
+      footer={
+        <>
+          <button type="button" className="btn btn-outline-secondary" onClick={onClose}>{t('common.cancel')}</button>
+          <button type="submit" form={formId} className="btn btn-primary" disabled={save.busy}>
+            {save.busy ? t('common.saving') : t('common.save')}
+          </button>
+        </>
+      }
+    >
+      <form id={formId} onSubmit={onSubmit} noValidate>
+        <FieldGrid fields={fields} values={values} errors={{ ...save.errors, ...localErrors }}
+          onChange={(name, v) => setValues((s) => ({ ...s, [name]: v }))} />
+      </form>
+    </Modal>
   );
 }

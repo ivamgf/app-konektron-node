@@ -4,7 +4,7 @@ import { useId, useState } from 'react';
 import { ApiError } from '../api/client.js';
 import { crispdmApi } from '../api/endpoints.js';
 import { useI18n } from '../i18n/I18nProvider.jsx';
-import { csvToDatasets, DATASET_FIELDS, downloadCsv, toCsv } from '../lib/csv.js';
+import { csvToDatasets, DATASET_FIELDS, datasetsToCsv, downloadCsv, fileSlug, toCsv } from '../lib/csv.js';
 import { useToast } from './Toasts.jsx';
 import { Modal } from './ui.jsx';
 
@@ -169,5 +169,20 @@ export default function DatasetCsvImport({ projectId, onImported }) {
       </button>
       {open && <ImportModal projectId={projectId} onClose={() => setOpen(false)} onImported={onImported} />}
     </>
+  );
+}
+
+// Baixa a lista de datasets do projeto em CSV, no formato que a importação aceita
+export function DatasetCsvExport({ datasets = [], projectName }) {
+  const { t } = useI18n();
+  const download = () => {
+    const name = fileSlug(projectName);
+    downloadCsv(datasetsToCsv(datasets, (f) => t(DATASET_LABELS[f])), `datasets${name ? `-${name}` : ''}.csv`);
+  };
+  return (
+    <button type="button" className="btn btn-outline-secondary" onClick={download} disabled={datasets.length === 0}
+      title={t('dm.export.help')}>
+      <i className="bi bi-download me-1" aria-hidden="true" />{t('dm.export.button')}
+    </button>
   );
 }
