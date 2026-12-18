@@ -9,6 +9,7 @@ import ExportButtons from '../../components/ExportButtons.jsx';
 import CollapsibleCard from '../../components/CollapsibleCard.jsx';
 import FlowsCsvImport from '../../components/FlowsCsvImport.jsx';
 import QualityCsvImport from '../../components/QualityCsvImport.jsx';
+import { ColumnsCsv } from '../../components/TableCsvImport.jsx';
 import { FieldGrid } from '../../components/forms.jsx';
 import { useCrumbLabel } from '../../components/Layout.jsx';
 import { RowsEditor, SectionLayout, StatCards } from '../../components/sections.jsx';
@@ -231,10 +232,16 @@ function TextFields({ fields, values = {}, onChange }) {
   );
 }
 
-function Table({ caption, columns, rows, onChange, d, wide = true }) {
+// Tabela editável com "Importar CSV", "Exportar CSV" e "Baixar modelo CSV" montados pelas colunas
+// (csv={false} quando a seção tem um importador próprio); max é o limite de linhas da API
+function Table({ caption, columns, rows, onChange, d, wide = true, csv = true, max = 300 }) {
   return (
-    <RowsEditor caption={caption} columns={columns} rows={rows ?? []} onChange={onChange} addLabel={d.common.addRow}
-      empty={d.common.emptyRows} className={wide ? 'kt-dd-table' : ''} />
+    <>
+      {csv && <ColumnsCsv title={caption} columns={columns} rows={rows ?? []} onImport={onChange} max={max}
+        className="justify-content-end mb-2" />}
+      <RowsEditor caption={caption} columns={columns} rows={rows ?? []} onChange={onChange} addLabel={d.common.addRow}
+        empty={d.common.emptyRows} className={wide ? 'kt-dd-table' : ''} />
+    </>
   );
 }
 
@@ -510,7 +517,7 @@ function ReportBody({ c, set, d, locale }) {
           { name: 'classification', label: f.classification, type: 'select', options: opts(d, 'classification', false), col: 'col-md-4' },
         ]} />
         <h4 className="h5 mt-2">{h.revisions}</h4>
-        <Table d={d} wide={false} caption={h.revisions} rows={c.revisions} onChange={(v) => set('revisions', v)} columns={[
+        <Table d={d} wide={false} max={100} caption={h.revisions} rows={c.revisions} onChange={(v) => set('revisions', v)} columns={[
           { name: 'version', label: f.version, maxLength: 20, width: '7rem' },
           { name: 'date', label: f.date, type: 'date', width: '10rem' },
           { name: 'author', label: f.author, maxLength: 200 },
@@ -573,7 +580,7 @@ function ReportBody({ c, set, d, locale }) {
 
       <Section id="rep-flows" title={s.flows} help={h.flows}
         actions={<FlowsCsvImport d={d} rows={c.flows ?? []} onImport={(v) => set('flows', v)} />}>
-        <Table d={d} caption={s.flows} rows={c.flows} onChange={(v) => set('flows', v)} columns={[
+        <Table d={d} csv={false} caption={s.flows} rows={c.flows} onChange={(v) => set('flows', v)} columns={[
           { name: 'code', label: f.code, maxLength: 20, minWidth: '5rem' },
           { name: 'origin', label: f.origin, maxLength: 200, minWidth: '8rem' },
           { name: 'destination', label: f.destination, maxLength: 200, minWidth: '8rem' },
@@ -591,7 +598,7 @@ function ReportBody({ c, set, d, locale }) {
 
       <Section id="rep-quality" title={s.quality} help={h.quality}
         actions={<QualityCsvImport d={d} rows={c.quality ?? []} sources={c.sources ?? []} onImport={(v) => set('quality', v)} />}>
-        <Table d={d} caption={s.quality} rows={c.quality} onChange={(v) => set('quality', v)} columns={[
+        <Table d={d} csv={false} caption={s.quality} rows={c.quality} onChange={(v) => set('quality', v)} columns={[
           sourceCol('sourceCode', c.quality),
           ...QUALITY_DIMS.map((k) => ({ name: k, label: d.report.qualityDims[k][0], type: 'score', minWidth: '6rem' })),
           { name: 'avg', label: d.report.average, render: (row) => <span className="fw-semibold">{fmt1(qualityRowAverage(row), locale)}</span> },
@@ -653,7 +660,7 @@ function ReportBody({ c, set, d, locale }) {
           { name: 'conclusion', label: f.conclusion, help: f.conclusionHelp, type: 'textarea', rows: 3, maxLength: 20000 },
         ]} />
         <h4 className="h5">{h.glossary}</h4>
-        <Table d={d} wide={false} caption={h.glossary} rows={c.glossary} onChange={(v) => set('glossary', v)} columns={[
+        <Table d={d} wide={false} max={200} caption={h.glossary} rows={c.glossary} onChange={(v) => set('glossary', v)} columns={[
           { name: 'term', label: f.term, maxLength: 200, width: '30%' },
           { name: 'definition', label: f.definition, type: 'textarea', maxLength: 2000 },
         ]} />
@@ -952,7 +959,7 @@ function PlanBody({ c, set, d, locale }) {
         <Timeline activities={c.activities ?? []} d={d} locale={locale} />
       </Section>
       <Section id="plan-team" title={s.team}>
-        <Table d={d} caption={s.team} rows={c.team} onChange={(v) => set('team', v)} columns={[
+        <Table d={d} max={100} caption={s.team} rows={c.team} onChange={(v) => set('team', v)} columns={[
           { name: 'role', label: f.role, maxLength: 200, minWidth: '9rem' },
           { name: 'name', label: f.name, maxLength: 200, minWidth: '9rem' },
           { name: 'area', label: f.area, maxLength: 200, minWidth: '8rem' },
@@ -960,7 +967,7 @@ function PlanBody({ c, set, d, locale }) {
           { name: 'responsibilities', label: f.responsibilities, type: 'textarea', maxLength: 1000, minWidth: '15rem' },
         ]} />
         <h4 className="h5 mt-3">{h.raci}</h4>
-        <Table d={d} wide={false} caption={h.raci} rows={c.raci} onChange={(v) => set('raci', v)} columns={[
+        <Table d={d} wide={false} max={100} caption={h.raci} rows={c.raci} onChange={(v) => set('raci', v)} columns={[
           { name: 'deliverable', label: f.raciDeliverable, maxLength: 200, minWidth: '12rem' },
           ...['sponsor', 'manager', 'keyUsers', 'it', 'vendor'].map((k) => ({ name: k, label: d.plan.raciRoles[k], type: 'select', options: raciOpts, minWidth: '5.5rem' })),
         ]} />
@@ -977,7 +984,7 @@ function PlanBody({ c, set, d, locale }) {
         ]} />
       </Section>
       <Section id="plan-communication" title={s.communication} help={h.communication}>
-        <Table d={d} caption={s.communication} rows={c.communication} onChange={(v) => set('communication', v)} columns={[
+        <Table d={d} max={100} caption={s.communication} rows={c.communication} onChange={(v) => set('communication', v)} columns={[
           { name: 'meeting', label: f.meeting, maxLength: 200, minWidth: '10rem' },
           { name: 'participants', label: f.participants, maxLength: 500, minWidth: '10rem' },
           { name: 'frequency', label: f.frequency, maxLength: 100, minWidth: '7rem' },
@@ -996,7 +1003,7 @@ function PlanBody({ c, set, d, locale }) {
         <Checklist legend={h.goLive} items={GOLIVE_ITEMS.map((k) => [k, d.plan.goLive[k]])} value={c.goLive} onChange={(v) => set('goLive', v)} />
       </Section>
       <Section id="plan-approvals" title={s.approvals}>
-        <Table d={d} wide={false} caption={s.approvals} rows={c.approvals} onChange={(v) => set('approvals', v)} columns={[
+        <Table d={d} wide={false} max={50} caption={s.approvals} rows={c.approvals} onChange={(v) => set('approvals', v)} columns={[
           { name: 'role', label: f.role, maxLength: 200 },
           { name: 'name', label: f.name, maxLength: 200 },
           { name: 'date', label: f.date, type: 'date', width: '11rem' },

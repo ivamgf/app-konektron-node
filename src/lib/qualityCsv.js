@@ -110,10 +110,13 @@ export function qualityTemplateRows(locale) {
   return ddText(locale).templates.report.examples.quality.map((row, i) => ({ ...row, ...TEMPLATE_SCORES[i % TEMPLATE_SCORES.length] }));
 }
 
-export function qualityTemplateCsv(locale) {
+// Linhas da avaliação em CSV (cabeçalho com os rótulos do idioma); a importação lê de volta
+export function qualityToCsv(rows, locale) {
   const d = ddText(locale);
   return toCsv([
     QUALITY_FIELDS.map((f) => qualityLabel(d, f)),
-    ...qualityTemplateRows(locale).map((row) => QUALITY_FIELDS.map((f) => row[f] ?? '')),
+    ...rows.map((row) => QUALITY_FIELDS.map((f) => row?.[f] ?? '')),
   ]);
 }
+
+export const qualityTemplateCsv = (locale) => qualityToCsv(qualityTemplateRows(locale), locale);
