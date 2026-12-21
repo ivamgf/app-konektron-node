@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.22.0 — 2026-12-21
+
+### Adicionado
+- Análise de Sistemas › **Usar modelo**: botão **Adicionar modelo próprio**. O modelo vem de um **arquivo JSON**
+  (com **Baixar arquivo de exemplo**, que explica cada campo) ou é uma **cópia deste projeto**; nome e descrição
+  podem ser ajustados e os problemas apontados pela API aparecem no próprio formulário.
+- Os modelos próprios aparecem na lista depois dos modelos do sistema, com o selo **Meu modelo** e botões para
+  **baixar** (JSON, para editar e enviar de novo) e **excluir**.
+
 ## 2.21.0 — 2026-12-18
 
 ### Adicionado

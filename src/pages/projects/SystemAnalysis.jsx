@@ -1,4 +1,5 @@
-import { useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
+import { ApiError } from '../../api/client.js';
 import { resourceApi, systemAnalysisApi } from '../../api/endpoints.js';
 import { FieldGrid, toFormValues, toPayload } from '../../components/forms.jsx';
 import ResourceManager from '../../components/ResourceManager.jsx';
@@ -7,6 +8,7 @@ import { useToast } from '../../components/Toasts.jsx';
 import { sameValues, SaveButton, saveShortcut, useUnsavedChanges } from '../../components/unsaved.jsx';
 import { EmptyState, Loading, Modal } from '../../components/ui.jsx';
 import { useI18n } from '../../i18n/I18nProvider.jsx';
+import { fileSlug } from '../../lib/csv.js';
 import { formatDate, useAsync, useSubmit } from '../../lib/hooks.js';
 import { RequireType, useProject } from './ProjectLayout.jsx';
 import { LatestVersionImage } from './Diagrams.jsx';
@@ -14,14 +16,146 @@ import { requirementConfig, userStoryConfig } from './resources.jsx';
 
 const base = (project) => `/projects/${project.id}/system-analysis`;
 
-// Modelo de projeto: traz análise, requisitos, casos de uso e diagramas prontos (a API não apaga nem duplica)
+// Baixa um objeto como arquivo .json
+function downloadJson(data, fileName) {
+  const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+  const a = Object.assign(document.createElement('a'), { href: url, download: fileName });
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+// Modelo próprio do usuário: um arquivo JSON (há um arquivo de exemplo para baixar) ou uma cópia deste projeto
+function AddTemplateModal({ project, onClose, onCreated }) {
+  const { t } = useI18n();
+  const toast = useToast();
+  const id = useId();
+  const [source, setSource] = useState('file');
+  const [file, setFile] = useState(null); // { name, data }
+  const [name, setName] = useState('');
+  const [description, setDescription] = useState('');
+  const [problems, setProblems] = useState([]);
+  const [busy, setBusy] = useState(false);
+
+  const read = async (picked) => {
+    setFile(null);
+    setProblems([]);
+    if (!picked) return;
+    try {
+      const data = JSON.parse(await picked.text());
+      if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('not an object');
+      setFile({ name: picked.name, data });
+      setName(typeof data.name === 'string' ? data.name : '');
+      setDescription(typeof data.description === 'string' ? data.description : '');
+    } catch {
+      toast.error(t('sa.template.own.readError'));
+    }
+  };
+
+  const example = async () => {
+    try {
+      downloadJson(await systemAnalysisApi.templateExample(project.id), t('sa.template.own.exampleFile'));
+    } catch (err) {
+      toast.fromError(err);
+    }
+  };
+
+  const save = async () => {
+    setBusy(true);
+    setProblems([]);
+    const body = { name: name.trim(), description: description.trim() || null };
+    try {
+      const created = source === 'file'
+        ? await systemAnalysisApi.createTemplate(project.id, { ...file.data, ...body })
+        : await systemAnalysisApi.templateFromProject(project.id, body);
+      toast.success(t('sa.template.own.created', { name: created.name }));
+      onCreated(created);
+      onClose();
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 422 && err.details) setProblems(Object.values(err.details).flat());
+      toast.fromError(err);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const ready = name.trim() && (source === 'project' || file);
+  return (
+    <Modal
+      title={t('sa.template.own.title')}
+      onClose={onClose}
+      size="modal-lg"
+      footer={
+        <>
+          <button type="button" className="btn btn-outline-secondary" onClick={onClose}>{t('common.cancel')}</button>
+          <button type="button" className="btn btn-primary" disabled={busy || !ready} onClick={save}>
+            <i className="bi bi-plus-lg me-1" aria-hidden="true" />
+            {busy ? t('sa.template.own.saving') : t('sa.template.own.save')}
+          </button>
+        </>
+      }
+    >
+      <p>{t('sa.template.own.intro')}</p>
+      <fieldset className="mb-3">
+        <legend className="kt-field-label">{t('sa.template.own.source')}</legend>
+        {['file', 'project'].map((value) => (
+          <div className="form-check" key={value}>
+            <input className="form-check-input" type="radio" name={`${id}-source`} id={`${id}-source-${value}`}
+              value={value} checked={source === value} onChange={() => { setSource(value); setProblems([]); }} />
+            <label className="form-check-label" htmlFor={`${id}-source-${value}`}>
+              {t(`sa.template.own.${value}`)}
+              <span className="d-block small text-body-secondary">{t(`sa.template.own.${value}Help`)}</span>
+            </label>
+          </div>
+        ))}
+      </fieldset>
+      {source === 'file' && (
+        <div className="mb-3">
+          <label className="form-label" htmlFor={`${id}-file`}>{t('sa.template.own.fileLabel')}</label>
+          <input className="form-control" type="file" id={`${id}-file`} accept=".json,application/json"
+            onChange={(e) => read(e.target.files?.[0])} />
+          <button type="button" className="btn btn-link btn-sm px-0" onClick={example}>
+            <i className="bi bi-download me-1" aria-hidden="true" />{t('sa.template.own.example')}
+          </button>
+          <span className="d-block small text-body-secondary">{t('sa.template.own.exampleHelp')}</span>
+        </div>
+      )}
+      {(source === 'project' || file) && (
+        <>
+          <div className="mb-3">
+            <label className="form-label" htmlFor={`${id}-name`}>{t('sa.template.own.name')}</label>
+            <input className="form-control" id={`${id}-name`} maxLength={200} value={name} onChange={(e) => setName(e.target.value)} />
+          </div>
+          <div className="mb-3">
+            <label className="form-label" htmlFor={`${id}-description`}>{t('sa.template.own.description')}</label>
+            <textarea className="form-control" id={`${id}-description`} rows={2} maxLength={2000}
+              value={description} onChange={(e) => setDescription(e.target.value)} />
+          </div>
+        </>
+      )}
+      {problems.length > 0 && (
+        <div className="alert alert-danger mb-0" role="alert">
+          <p className="mb-1 fw-semibold">{t('sa.template.own.invalid')}</p>
+          <ul className="mb-0 small">
+            {problems.map((p) => <li key={p}>{p}</li>)}
+          </ul>
+        </div>
+      )}
+    </Modal>
+  );
+}
+
+// Modelo de projeto: traz análise, requisitos, casos de uso e diagramas prontos (a API não apaga nem duplica).
+// Além dos modelos do sistema, a pessoa pode adicionar, baixar e excluir os próprios.
 function TemplateModal({ project, onClose, onApplied }) {
   const { t } = useI18n();
   const toast = useToast();
   const list = useAsync(() => systemAnalysisApi.templates(project.id), [project.id]);
   const [chosen, setChosen] = useState('');
+  const [adding, setAdding] = useState(false);
   const templates = list.data ?? [];
-  const key = chosen || templates[0]?.key || '';
+  const key = templates.some((tpl) => tpl.key === chosen) ? chosen : templates[0]?.key || '';
   const current = templates.find((tpl) => tpl.key === key);
   const { submit, busy } = useSubmit(() => systemAnalysisApi.applyTemplate(project.id, key), {
     onSuccess: (r) => {
@@ -32,6 +166,25 @@ function TemplateModal({ project, onClose, onApplied }) {
       onClose();
     },
   });
+
+  const download = async (tpl) => {
+    try {
+      downloadJson(await systemAnalysisApi.exportTemplate(project.id, tpl.key), `${fileSlug(tpl.name) || 'modelo'}.json`);
+    } catch (err) {
+      toast.fromError(err);
+    }
+  };
+  const remove = async (tpl) => {
+    if (!window.confirm(t('sa.template.own.confirmDelete', { name: tpl.name }))) return;
+    try {
+      await systemAnalysisApi.deleteTemplate(project.id, tpl.key);
+      toast.success(t('sa.template.own.deleted', { name: tpl.name }));
+      list.reload();
+    } catch (err) {
+      toast.fromError(err);
+    }
+  };
+
   return (
     <Modal
       title={t('sa.template.title')}
@@ -39,6 +192,9 @@ function TemplateModal({ project, onClose, onApplied }) {
       size="modal-lg"
       footer={
         <>
+          <button type="button" className="btn btn-outline-primary me-auto" onClick={() => setAdding(true)} aria-haspopup="dialog">
+            <i className="bi bi-plus-lg me-1" aria-hidden="true" />{t('sa.template.own.button')}
+          </button>
           <button type="button" className="btn btn-outline-secondary" onClick={onClose}>{t('common.cancel')}</button>
           <button type="button" className="btn btn-primary" disabled={busy || !current} onClick={() => submit()}>
             <i className="bi bi-magic me-1" aria-hidden="true" />
@@ -54,14 +210,27 @@ function TemplateModal({ project, onClose, onApplied }) {
         <fieldset>
           <legend className="kt-field-label">{t('sa.template.choose')}</legend>
           {templates.map((tpl) => (
-            <div className="form-check mb-3" key={tpl.key}>
-              <input className="form-check-input" type="radio" name="kt-template" id={`kt-template-${tpl.key}`}
+            <div className="form-check mb-3 d-flex gap-2" key={tpl.key}>
+              <input className="form-check-input flex-shrink-0" type="radio" name="kt-template" id={`kt-template-${tpl.key}`}
                 value={tpl.key} checked={tpl.key === key} onChange={() => setChosen(tpl.key)} />
-              <label className="form-check-label" htmlFor={`kt-template-${tpl.key}`}>
+              <label className="form-check-label flex-grow-1" htmlFor={`kt-template-${tpl.key}`}>
                 <strong>{tpl.name}</strong>
-                <span className="d-block small text-body-secondary">{tpl.description}</span>
+                {tpl.custom && <span className="badge text-bg-secondary ms-2">{t('sa.template.own.badge')}</span>}
+                {tpl.description && <span className="d-block small text-body-secondary">{tpl.description}</span>}
                 <span className="d-block small">{t('sa.template.counts', tpl.counts)}</span>
               </label>
+              {tpl.custom && (
+                <span className="d-flex align-items-start gap-1 flex-shrink-0">
+                  <button type="button" className="btn btn-outline-secondary btn-sm" onClick={() => download(tpl)}
+                    aria-label={t('sa.template.own.download', { name: tpl.name })} title={t('sa.template.own.download', { name: tpl.name })}>
+                    <i className="bi bi-download" aria-hidden="true" />
+                  </button>
+                  <button type="button" className="btn btn-outline-danger btn-sm" onClick={() => remove(tpl)}
+                    aria-label={t('sa.template.own.delete', { name: tpl.name })} title={t('sa.template.own.delete', { name: tpl.name })}>
+                    <i className="bi bi-trash" aria-hidden="true" />
+                  </button>
+                </span>
+              )}
             </div>
           ))}
         </fieldset>
@@ -69,6 +238,16 @@ function TemplateModal({ project, onClose, onApplied }) {
       <p className="small text-body-secondary mb-0">
         <i className="bi bi-info-circle me-1" aria-hidden="true" />{t('sa.template.keep')}
       </p>
+      {adding && (
+        <AddTemplateModal
+          project={project}
+          onClose={() => setAdding(false)}
+          onCreated={(created) => {
+            setChosen(created.key);
+            list.reload();
+          }}
+        />
+      )}
     </Modal>
   );
 }
