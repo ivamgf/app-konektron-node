@@ -48,6 +48,12 @@ export const systemAnalysisApi = {
   // modelos de projeto: aplicar não apaga nada e não duplica (códigos e títulos existentes são pulados)
   templates: (pid) => api.get(`/projects/${pid}/system-analysis/templates`),
   applyTemplate: (pid, key) => api.post(`/projects/${pid}/system-analysis/templates/${key}/apply`),
+  // modelos próprios do usuário: arquivo JSON (exemplo em templateExample) ou cópia do projeto atual
+  templateExample: (pid) => api.get(`/projects/${pid}/system-analysis/templates/example`),
+  createTemplate: (pid, body) => api.post(`/projects/${pid}/system-analysis/templates`, body),
+  templateFromProject: (pid, body) => api.post(`/projects/${pid}/system-analysis/templates/from-project`, body),
+  exportTemplate: (pid, id) => api.get(`/projects/${pid}/system-analysis/templates/${id}`),
+  deleteTemplate: (pid, id) => api.del(`/projects/${pid}/system-analysis/templates/${id}`),
 };
 
 export const crispdmApi = {
